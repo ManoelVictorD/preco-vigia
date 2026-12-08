@@ -79,7 +79,7 @@
 | A9 Validação de entrada | ✅ PASSA | Zod em todas as rotas; testes de rejeição (400). |
 | A10 Resiliência | ✅ PASSA | HTML quebrado, JSON inválido, payload gigante e rede fora do ar tratados sem crash. |
 | A11 Logs sem sensível | ✅ PASSA | Revisão do código de log; nenhum log com chave/URL pessoal. |
-| A12 CI verde no main | ⚠️ PENDENTE | Run 48015420376 (head dc2c751) falhou em 2 jobs — corrigido em 2026-12-08 (ver §6); aguardar o run do novo push e atualizar este item. |
+| A12 CI verde no main | ✅ PASSA | Run 48022778910 (head `6d69fab`) — `conclusion: success`; todos os 9 jobs passaram (lint/testes/build, audit, gitleaks, semgrep, zizmor, docker+Trivy, scorecard, actions.lock; dependency-review skipped — só roda em PR). |
 | A13 README + SECURITY.md | ✅ PASSA | Ambos na raiz; SECURITY.md com canal de reporte. |
 | A14 Dependências atualizadas | ✅ PASSA | Node ≥ 24.22.3 pinado em `engines`; sem dependência EOL. |
 | A15 Branch protection | ⚠️ PENDENTE | Ativar no repo (status checks do CI) — fora do escopo do push via API; registrar após a ativação manual. |
