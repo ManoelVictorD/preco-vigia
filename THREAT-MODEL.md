@@ -136,17 +136,43 @@ nos logs e corrigidas nesta mesma passada:
   alternativa: job `audit` do CI (passou no run 48015420376) + Dependabot
   alerts (GHSA) = 0 abertas. Gatilho de revisita: se o job `audit` do CI
   falhar, tratar como bloqueante.
-- **7 alertas abertos no code-scanning — todos do Scorecard, 0 instâncias,
-  nenhuma vulnerabilidade** (verificado 2026-12-08): `SASTID`,
-  `PinnedDependenciesID`, `CIIBestPracticesID`, `MaintainedID`,
-  `CodeReviewID`, `FuzzingID`, `BranchProtectionID` (tool: Scorecard
-  v5.7.0). São checagens de maturidade do Scorecard, não achados de SAST:
-  o repo tem 1 dia (Maintained/CII), ainda não houve PR (CodeReview),
-  sem fuzzing (fora do escopo), branch protection pendente de ativação
-  manual (A15 — `BranchProtectionID` some quando A15 for ativado) e o
-  SAST do Scorecard não detecta o Semgrep via CLI (o Semgrep real roda no
-  CI e passou com 0 achados). Gatilho de revisita: reavaliar o placar do
-  Scorecard após os primeiros PRs + ativação da branch protection.
+- **8 alertas abertos no code-scanning (verificado 08/12/2026)**: 3 do
+  CodeQL (security-extended, job adicionado em 08/12/2026) + 5 de
+  maturidade do Scorecard (`VulnerabilitiesID`, `CIIBestPracticesID`,
+  `MaintainedID`, `CodeReviewID`, `FuzzingID` — 0 instâncias, nenhuma
+  vulnerabilidade). Os 3 do CodeQL foram CORRIGIDOS nesta auditoria:
+  `js/file-system-race` em `src/config.ts` (TOCTOU no `.api-key` —
+  leitura com try/catch + criação com flag `wx` e releitura em EEXIST),
+  `js/bad-tag-filter` em `src/price.ts` (remoção de tags por regex —
+  substituída por extração de texto via parser DOM, descartando
+  subárvores `<script>`/`<style>`), `js/clear-text-storage-of-sensitive-data`
+  em `src/panel/app.js` (chave em `sessionStorage` — agora só em memória,
+  digitada a cada sessão). Disposições do Scorecard: `SASTID` e
+  `PinnedDependenciesID` fecharam (CodeQL por SHA + Semgrep por versão
+  pinada — o sub-item `pipCommand` do `PinnedDependenciesID` volta a ser
+  sinalizado após o revert do hash pinning, limitação conhecida, ver
+  A32); `BranchProtectionID` fechou (branch protection ativa, 8 contexts);
+  `VulnerabilitiesID` reflete os 6 alertas do Dependabot criados pelo
+  `semgrep-requirements.txt` — removidos com o revert desta auditoria
+  (fechamento confirmado após o rescan do Dependabot); o repo tem 1 dia
+  (`MaintainedID`/`CIIBestPracticesID`), ainda não houve PR
+  (`CodeReviewID`), sem fuzzing (fora do escopo — `FuzzingID`). Gatilho
+  de revisita: reavaliar o placar após os primeiros PRs.
+- **A5 — padrões não-provedor + validity checks (INDISPONÍVEL,
+  verificado 08/12/2026)**: verificado por API (PATCH 422/200 sem
+  efeito) e pela interface web (navegador, sessão ManoelVictorD) — as
+  opções não existem para repositórios de conta pessoal; o GitHub só as
+  oferece para repositórios de organização no plano Team com Secret
+  Protection. Ligá-las exigiria transferir o repo para uma organização
+  no GitHub Team (plano pago — decisão do Manoel). Compensação vigente:
+  Gitleaks no CI (histórico completo) cobre segredos genéricos; secret
+  scanning + push protection estão ativos.
+- **A32 — Semgrep sem hash pinning (limitação conhecida, 08/12/2026)**:
+  o hash pinning via `.github/semgrep-requirements.txt` foi tentado e
+  REVERTIDO em 08/12/2026 — o semgrep 1.188.0 (mais recente) exige
+  `mcp==1.29.0` exato e o arquivo criava 6 alertas do Dependabot
+  (1 HIGH mcp GHSA-qx49 + 5 medium) impossíveis de corrigir sem trocar
+  o semgrep. Mitigação vigente: pin de versão exata 1.188.0.
 - A15 (branch protection) e A28 (monitoramento externo) continuam como
   pendente/parcial na tabela acima, não como exceção — a ativação da
   branch protection é manual no GitHub e o monitoramento externo é

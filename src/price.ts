@@ -362,10 +362,19 @@ function extractBySelector(html: string, selector: string): number | null {
 /* ------------------------------------------------------------------ */
 
 function extractFallback(html: string): number | null {
-  const withoutScripts = html
-    .replace(/<script[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style[\s\S]*?<\/style>/gi, " ");
-  const text = withoutScripts.replace(/<[^>]+>/g, " ").replace(/\u00a0/g, " ");
+  // Texto visível via parser DOM — nunca regex para remover tags HTML
+  // (regex não distingue tag real de texto e é burlável: CodeQL
+  // js/bad-tag-filter). Subárvores <script> e <style> são descartadas
+  // por inteiro; valores de atributo não entram (não são texto visível).
+  const root = parseDom(html);
+  const parts: string[] = [];
+  const walk = (node: DomNode): void => {
+    if (node.tag === "script" || node.tag === "style") return;
+    if (node.text !== "") parts.push(node.text);
+    for (const child of node.children) walk(child);
+  };
+  walk(root);
+  const text = parts.join(" ").replace(/\u00a0/g, " ");
   const re = /R\$\s*([\d.,]+)/g;
   const counts = new Map<number, number>();
   const order: number[] = [];

@@ -4,7 +4,10 @@
 (function () {
   "use strict";
 
-  var apiKey = sessionStorage.getItem("preco-vigia-key") || "";
+  // Chave SÓ em memória (nunca em sessionStorage/localStorage — CodeQL
+  // js/clear-text-storage-of-sensitive-data): ao recarregar a página a
+  // chave precisa ser digitada de novo. É o preço da segurança no painel.
+  var apiKey = "";
   var selectedProductId = null;
   var productsCache = [];
 
@@ -362,7 +365,6 @@
 
   $("key-save").addEventListener("click", function () {
     apiKey = $("api-key").value.trim();
-    sessionStorage.setItem("preco-vigia-key", apiKey);
     connect();
   });
   $("api-key").addEventListener("keydown", function (ev) {

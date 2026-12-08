@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 /**
@@ -85,16 +85,34 @@ function resolveApiKey(
   }
   const keyFile = join(dirname(dbPath), ".api-key");
   mkdirSync(dirname(keyFile), { recursive: true });
-  if (existsSync(keyFile)) {
+  // Sem existsSync (TOCTOU — CodeQL js/file-system-race): tenta ler e
+  // decide pelo erro; a criação usa flag "wx" (falha se outro processo
+  // criou o arquivo no meio do caminho) com releitura em caso de EEXIST.
+  try {
     const saved = readFileSync(keyFile, "utf8").trim();
     if (/^[0-9a-f]{48}$/.test(saved)) {
       chmodSync(keyFile, 0o600);
       return { apiKey: saved, apiKeyFile: keyFile };
     }
-    // Arquivo malformado: descarta e regenera abaixo.
+    // Arquivo malformado: descarta e regenera abaixo (sobrescreve).
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
+    // Arquivo não existe: gera abaixo.
   }
   const generated = randomBytes(24).toString("hex");
-  writeFileSync(keyFile, `${generated}\n`, { mode: 0o600 });
+  try {
+    writeFileSync(keyFile, `${generated}\n`, { mode: 0o600, flag: "wx" });
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== "EEXIST") throw err;
+    // Outro processo criou o arquivo entre a leitura e a escrita: relê.
+    const saved = readFileSync(keyFile, "utf8").trim();
+    if (/^[0-9a-f]{48}$/.test(saved)) {
+      chmodSync(keyFile, 0o600);
+      return { apiKey: saved, apiKeyFile: keyFile };
+    }
+    // Criado malformado por outro processo: sobrescreve.
+    writeFileSync(keyFile, `${generated}\n`, { mode: 0o600 });
+  }
   return { apiKey: generated, apiKeyFile: keyFile };
 }
 
