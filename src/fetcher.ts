@@ -9,6 +9,8 @@ import { USER_AGENT_STRING } from "./robots.js";
 
 export interface SafeFetchOptions {
   timeoutMs?: number;
+  /** Tempo máximo da resolução DNS antes de bloquear o destino (ms). */
+  dnsTimeoutMs?: number;
   maxBytes?: number;
   maxRedirects?: number;
   lookup?: DnsLookupFn;
@@ -50,7 +52,7 @@ export async function safeFetch(
         throw new SsrfBlockedError("só HTTP e HTTPS são permitidos");
       }
     } else {
-      url = await assertPublicUrl(current, options.lookup);
+      url = await assertPublicUrl(current, options.lookup, options.dnsTimeoutMs);
     }
 
     const controller = new AbortController();

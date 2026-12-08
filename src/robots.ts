@@ -107,7 +107,10 @@ export function isPathAllowed(
 }
 
 export interface RobotsFetch {
-  (url: string): Promise<{ status: number; text: () => Promise<string> }>;
+  (url: string, init?: { signal?: AbortSignal }): Promise<{
+    status: number;
+    text: () => Promise<string>;
+  }>;
 }
 
 export class RobotsChecker {
@@ -141,7 +144,11 @@ export class RobotsChecker {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 5_000);
       try {
-        const res = await this.fetchImpl(`${origin}/robots.txt`);
+        // O sinal de abort TEM que ir junto: sem ele o timeout de 5 s não
+        // interrompia nada e uma origem lenta travava a checagem.
+        const res = await this.fetchImpl(`${origin}/robots.txt`, {
+          signal: controller.signal,
+        });
         if (res.status !== 200) return null;
         const text = await res.text();
         // Teto de 100 KB de robots.txt (A20).

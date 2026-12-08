@@ -44,6 +44,7 @@ Variáveis de ambiente:
 | `PRECO_WHATSAPP_NUMBER` | — | Número (só dígitos, com DDI) para o link wa.me dos alertas. |
 | `PRECO_WEBHOOK_URL` | — | Webhook padrão dos alertas (quando o produto não tem um próprio). |
 | `PRECO_FETCH_TIMEOUT_MS` | `15000` | Timeout da busca da página. |
+| `PRECO_DNS_TIMEOUT_MS` | `5000` | Prazo da resolução DNS: sem resposta, o destino é bloqueado (fail closed) — um DNS lento não trava a checagem nem o agendador. |
 | `PRECO_MAX_BODY_BYTES` | `1048576` | Teto do corpo da página (1 MB). |
 | `PRECO_MIN_HOST_DELAY_MS` | `30000` | Atraso mínimo entre buscas ao mesmo host. |
 | `PRECO_CHECK_CONCURRENCY` | `2` | Checagens em paralelo por passada. |

@@ -96,4 +96,18 @@ describe("RobotsChecker", () => {
     const checker = new RobotsChecker(fetchImpl, 60_000);
     expect(await checker.isAllowed(new URL("https://loja.exemplo.com/produto/1"))).toBe(true);
   });
+
+  it("passa o sinal de abort ao buscar o robots.txt (timeout funciona)", async () => {
+    // Regressão 08/12: o AbortController era criado mas o sinal nunca ia
+    // junto — o timeout de 5 s não interrompia nada e a origem lenta
+    // travava a checagem.
+    let sinalRecebido: AbortSignal | undefined;
+    const fetchImpl = (async (_url: string, init?: { signal?: AbortSignal }) => {
+      sinalRecebido = init?.signal;
+      return { status: 404, text: async () => "" };
+    }) as never;
+    const checker = new RobotsChecker(fetchImpl, 60_000);
+    expect(await checker.isAllowed(new URL("https://loja.exemplo.com/produto/1"))).toBe(true);
+    expect(sinalRecebido).toBeInstanceOf(AbortSignal);
+  });
 });

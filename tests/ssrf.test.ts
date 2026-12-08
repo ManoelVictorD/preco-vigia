@@ -119,4 +119,41 @@ describe("assertPublicUrl", () => {
       }),
     ).rejects.toBeInstanceOf(SsrfBlockedError);
   });
+
+  it("bloqueia quando o DNS não responde dentro do prazo (sem travar)", async () => {
+    // Regressão do CI 08/12: o dns.lookup sem prazo travava a checagem
+    // (runner com DNS lento) e o teste estourava o timeout de 15 s.
+    const lookupLento = () =>
+      new Promise<{ address: string; family: number }[]>(() => undefined);
+    const inicio = Date.now();
+    await expect(
+      assertPublicUrl("https://loja.exemplo.com/produto/1", lookupLento, 50),
+    ).rejects.toBeInstanceOf(SsrfBlockedError);
+    expect(Date.now() - inicio).toBeLessThan(5_000);
+  });
+
+  it("aceita quando o DNS responde antes do prazo", async () => {
+    const lookupDevagar = async () => {
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      return [{ address: "93.184.216.34", family: 4 }];
+    };
+    const url = await assertPublicUrl(
+      "https://loja.exemplo.com/produto/1",
+      lookupDevagar,
+      5_000,
+    );
+    expect(url.hostname).toBe("loja.exemplo.com");
+  });
+
+  it("não deixa rejeição não tratada quando o DNS lento falha depois do prazo", async () => {
+    const lookupQueFalhaTarde = async () => {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      throw new Error("ENOTFOUND tardio");
+    };
+    await expect(
+      assertPublicUrl("https://loja.exemplo.com/produto/1", lookupQueFalhaTarde, 20),
+    ).rejects.toBeInstanceOf(SsrfBlockedError);
+    // Aguarda a rejeição tardia acontecer: não pode virar unhandledRejection.
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  });
 });

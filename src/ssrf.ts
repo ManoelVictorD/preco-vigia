@@ -155,12 +155,39 @@ export class SsrfBlockedError extends Error {
 }
 
 /**
+ * Resolução DNS com prazo: se o resolvedor não responder em `timeoutMs`,
+ * rejeita com SsrfBlockedError. A rejeição tardia do lookup perdedor da
+ * corrida é engolida para não virar `unhandledRejection`.
+ */
+async function lookupWithTimeout(
+  promise: Promise<{ address: string; family: number }[]>,
+  timeoutMs: number,
+): Promise<{ address: string; family: number }[]> {
+  promise.catch(() => undefined);
+  let timer: NodeJS.Timeout | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_resolve, reject) => {
+        timer = setTimeout(
+          () => reject(new SsrfBlockedError("tempo de resolução DNS esgotado")),
+          timeoutMs,
+        );
+      }),
+    ]);
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
+  }
+}
+
+/**
  * Valida a URL de destino. Lança SsrfBlockedError se o destino não for
  * público. Retorna a URL normalizada.
  */
 export async function assertPublicUrl(
   rawUrl: string,
   lookup: DnsLookupFn = defaultLookup,
+  dnsTimeoutMs = 5000,
 ): Promise<URL> {
   let url: URL;
   try {
@@ -193,8 +220,14 @@ export async function assertPublicUrl(
   }
   let addresses: { address: string; family: number }[];
   try {
-    addresses = await lookup(hostname);
-  } catch {
+    // Timeout na resolução: um DNS lento/travado não pode travar a
+    // checagem nem o agendador — destino sem resposta vira bloqueio
+    // (fail closed). Sem isso, o `dns.lookup` sem prazo travava o teste
+    // de DNS real no CI (runner com DNS lento > 15 s) e travaria o
+    // agendador em produção no mesmo cenário.
+    addresses = await lookupWithTimeout(lookup(hostname), dnsTimeoutMs);
+  } catch (error) {
+    if (error instanceof SsrfBlockedError) throw error;
     throw new SsrfBlockedError(`não foi possível resolver ${hostname}`);
   }
   if (addresses.length === 0) {

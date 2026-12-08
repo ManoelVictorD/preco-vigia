@@ -17,6 +17,8 @@ export interface AppConfig {
   checkConcurrency: number;
   /** Timeout da busca da página do produto (ms). */
   fetchTimeoutMs: number;
+  /** Tempo máximo da resolução DNS antes de bloquear o destino (ms). */
+  dnsTimeoutMs: number;
   /** Teto do corpo da página buscada (bytes). */
   maxBodyBytes: number;
   /** Atraso mínimo entre duas buscas ao mesmo host (ms) — educação com o site. */
@@ -75,6 +77,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     schedulerTickMs: parseIntEnv(env, "PRECO_SCHEDULER_TICK_MS", 15_000),
     checkConcurrency: parseIntEnv(env, "PRECO_CHECK_CONCURRENCY", 2),
     fetchTimeoutMs: parseIntEnv(env, "PRECO_FETCH_TIMEOUT_MS", 15_000),
+    dnsTimeoutMs: parseIntEnv(env, "PRECO_DNS_TIMEOUT_MS", 5_000),
     maxBodyBytes: parseIntEnv(env, "PRECO_MAX_BODY_BYTES", 1_048_576),
     minHostDelayMs: parseIntEnv(env, "PRECO_MIN_HOST_DELAY_MS", 30_000, 0),
     robotsCacheTtlMs: parseIntEnv(env, "PRECO_ROBOTS_CACHE_TTL_MS", 3_600_000),

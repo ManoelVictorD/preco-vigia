@@ -105,7 +105,7 @@ export class Checker {
     try {
       url = this.config.allowPrivateHosts
         ? new URL(product.url)
-        : await assertPublicUrl(product.url, this.lookup);
+        : await assertPublicUrl(product.url, this.lookup, this.config.dnsTimeoutMs);
     } catch (error) {
       if (error instanceof SsrfBlockedError) {
         db.insertPricePoint({
@@ -156,6 +156,7 @@ export class Checker {
     try {
       fetched = await safeFetch(product.url, {
         timeoutMs: this.config.fetchTimeoutMs,
+        dnsTimeoutMs: this.config.dnsTimeoutMs,
         maxBytes: this.config.maxBodyBytes,
         fetchImpl: this.fetchImpl,
         lookup: this.lookup,
@@ -324,7 +325,7 @@ export class Checker {
         checked_at: new Date(now).toISOString(),
       };
       try {
-        await assertPublicUrl(webhookUrl, this.lookup);
+        await assertPublicUrl(webhookUrl, this.lookup, this.config.dnsTimeoutMs);
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 10_000);
         try {

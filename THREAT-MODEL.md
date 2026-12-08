@@ -69,8 +69,8 @@
 | Item | Status | Evidência |
 |---|---|---|
 | A1 Gitleaks | ✅ PASSA | Job `gitleaks` no CI (histórico completo); `gitleaks detect --source . --no-git` limpo localmente. |
-| A2 npm audit high | ✅ PASSA | `npm audit --audit-level=high` limpo (ver relatório de verificação); job `audit` no CI. |
-| A3/A19 Semgrep + SARIF | ✅ PASSA | Job `semgrep` no CI (`--severity ERROR --error` + upload SARIF). |
+| A2 npm audit high | ✅ PASSA | Job `audit` no CI passou (run 48015420376, 2026-12-08) + Dependabot alerts (GHSA) = 0 abertas (verificado 2026-12-08). O `npm audit` LOCAL não completa nesta VM (timeout no endpoint do registry — limitação do ambiente, não do projeto; ver §6). O job do CI é a verificação autoritativa. |
+| A3/A19 Semgrep + SARIF | ✅ PASSA | Job `semgrep` no CI (`--severity ERROR --error` + upload SARIF) passou; 0 alertas de code-scanning originados pelo Semgrep. Os 7 alertas abertos no code-scanning são do Scorecard (ver §6) — não são vulnerabilidades. |
 | A4 Dependabot | ✅ PASSA | `dependabot.yml` (npm + github-actions); alerts + security updates habilitados no repo (verificação pós-push). |
 | A5 Secret scanning + push protection | ✅ PASSA | Habilitados no repo (verificação pós-push). |
 | A6 HTTPS | ✅ PASSA | `grep http://` vazio exceto `localhost` (verificação local). |
@@ -79,14 +79,14 @@
 | A9 Validação de entrada | ✅ PASSA | Zod em todas as rotas; testes de rejeição (400). |
 | A10 Resiliência | ✅ PASSA | HTML quebrado, JSON inválido, payload gigante e rede fora do ar tratados sem crash. |
 | A11 Logs sem sensível | ✅ PASSA | Revisão do código de log; nenhum log com chave/URL pessoal. |
-| A12 CI verde no main | ✅ PASSA | Run do workflow CI com `conclusion: success` (ver relatório). |
+| A12 CI verde no main | ⚠️ PENDENTE | Run 48015420376 (head dc2c751) falhou em 2 jobs — corrigido em 2026-12-08 (ver §6); aguardar o run do novo push e atualizar este item. |
 | A13 README + SECURITY.md | ✅ PASSA | Ambos na raiz; SECURITY.md com canal de reporte. |
 | A14 Dependências atualizadas | ✅ PASSA | Node ≥ 24.22.3 pinado em `engines`; sem dependência EOL. |
 | A15 Branch protection | ⚠️ PENDENTE | Ativar no repo (status checks do CI) — fora do escopo do push via API; registrar após a ativação manual. |
 | A16 Dependency review | ✅ PASSA | Job `dependency-review` em PRs (`fail-on-severity: high`). |
 | A17 Actions por SHA | ✅ PASSA | Todas as Actions fixadas por SHA (verificadas). |
 | A18 Scorecard | ✅ PASSA | Workflow `scorecard.yml` + job no CI. |
-| A20 Timeout/limite | ✅ PASSA | Timeout 15 s + body 1 MB + teto de resposta 1 MB; teste de payload gigante (413). |
+| A20 Timeout/limite | ✅ PASSA | Timeout 15 s + DNS 5 s (fail closed) + body 1 MB + teto de resposta 1 MB; teste de payload gigante (413); testes de timeout de DNS e de sinal de abort do robots.txt. |
 | A21 Teste adversário | ✅ PASSA | `tests/adversarial.test.ts` — 21 vetores (SSRF por 14 formas de URL, redirect em cadeia/loop, resposta gigante, HTML quebrado, injeção). |
 | A22 Resiliência total | ✅ PASSA | Transições de checagem registradas em `events`; retry = próxima checagem agendada; webhook com timeout; sem perda de dado. |
 | A23 Permissões mínimas CI | ✅ PASSA | `permissions: contents: read` no topo; `security-events: write` só no job Semgrep. |
@@ -106,7 +106,48 @@
 
 ## 6. Exceções registradas
 
-Nenhuma exceção no momento da publicação (2026-12-08). A15 (branch
-protection) e A28 (monitoramento externo) estão como pendente/parcial acima,
-não como exceção — a ativação da branch protection é manual no GitHub e o
-monitoramento externo é melhoria P2, não bloqueante.
+### Correções do run 48015420376 (2026-12-08, já aplicadas — aguardando novo run)
+
+O run do CI no head `dc2c751` falhou em 2 jobs; as causas foram encontradas
+nos logs e corrigidas nesta mesma passada:
+
+1. **`npm test` estourou o timeout no CI** — o teste de DNS real
+   (`loja.exemplo.com` sem resolução) travava porque `dns.lookup` não
+   tinha prazo: no runner o resolvedor demorou > 15 s. Correção: timeout
+   de DNS de 5 s em `assertPublicUrl` (`PRECO_DNS_TIMEOUT_MS`, fail
+   closed) + 3 testes de regressão em `tests/ssrf.test.ts`. É também uma
+   correção de produção: um DNS lento não pode travar o agendador.
+2. **Robots.txt sem sinal de abort** — o `AbortController` era criado mas
+   o sinal nunca ia junto ao fetch, então o timeout de 5 s não
+   interrompia nada. Correção em `src/robots.ts` + teste de regressão.
+3. **Zizmor: 6 achados `artipacked` (médio)** — os 6 `actions/checkout`
+   do `ci.yml` não tinham `persist-credentials: false`. Correção:
+   adicionado em todos os checkouts do `ci.yml` (o `scorecard.yml` já
+   tinha). As 4 falhas do Dependabot no head `ba55b08` tinham a mesma
+   origem indireta: o `ci.yml` quebrado (YAML inválido) não era
+   parseável pelo updater (`dependency_file_not_parseable`) — já
+   corrigido pelo commit `dc2c751`.
+
+### Limitações conhecidas (não bloqueantes)
+
+- **npm audit local não completa nesta VM** — o endpoint
+  `registry.npmjs.org/-/npm/v1/security/advisories/bulk` dá timeout
+  (falha de rede do ambiente, vista também em outros projetos). Checagem
+  alternativa: job `audit` do CI (passou no run 48015420376) + Dependabot
+  alerts (GHSA) = 0 abertas. Gatilho de revisita: se o job `audit` do CI
+  falhar, tratar como bloqueante.
+- **7 alertas abertos no code-scanning — todos do Scorecard, 0 instâncias,
+  nenhuma vulnerabilidade** (verificado 2026-12-08): `SASTID`,
+  `PinnedDependenciesID`, `CIIBestPracticesID`, `MaintainedID`,
+  `CodeReviewID`, `FuzzingID`, `BranchProtectionID` (tool: Scorecard
+  v5.7.0). São checagens de maturidade do Scorecard, não achados de SAST:
+  o repo tem 1 dia (Maintained/CII), ainda não houve PR (CodeReview),
+  sem fuzzing (fora do escopo), branch protection pendente de ativação
+  manual (A15 — `BranchProtectionID` some quando A15 for ativado) e o
+  SAST do Scorecard não detecta o Semgrep via CLI (o Semgrep real roda no
+  CI e passou com 0 achados). Gatilho de revisita: reavaliar o placar do
+  Scorecard após os primeiros PRs + ativação da branch protection.
+- A15 (branch protection) e A28 (monitoramento externo) continuam como
+  pendente/parcial na tabela acima, não como exceção — a ativação da
+  branch protection é manual no GitHub e o monitoramento externo é
+  melhoria P2, não bloqueante.
