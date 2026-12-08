@@ -1,0 +1,122 @@
+import { describe, expect, it } from "vitest";
+import {
+  assertPublicUrl,
+  isPublicIp,
+  normalizeNumericIp,
+  SsrfBlockedError,
+} from "../src/ssrf.js";
+
+describe("isPublicIp", () => {
+  it.each([
+    "8.8.8.8",
+    "93.184.216.34",
+    "2001:4860:4860::8888",
+  ])("aceita IP público %s", (ip) => {
+    expect(isPublicIp(ip)).toBe(true);
+  });
+
+  it.each([
+    "127.0.0.1",
+    "10.0.0.5",
+    "172.16.0.1",
+    "192.168.1.1",
+    "169.254.169.254",
+    "100.64.0.1",
+    "0.0.0.0",
+    "224.0.0.1",
+    "192.0.2.1",
+    "198.51.100.1",
+    "203.0.113.1",
+    "::1",
+    "fe80::1",
+    "fc00::1",
+    "fd00::1",
+    "ff02::1",
+    "2001:db8::1",
+  ])("bloqueia IP não público %s", (ip) => {
+    expect(isPublicIp(ip)).toBe(false);
+  });
+});
+
+describe("normalizeNumericIp — formas numéricas de IP", () => {
+  it("decimal 2130706433 = 127.0.0.1", () => {
+    expect(normalizeNumericIp("2130706433")).toBe("127.0.0.1");
+  });
+  it("hexadecimal 0x7f000001 = 127.0.0.1", () => {
+    expect(normalizeNumericIp("0x7f000001")).toBe("127.0.0.1");
+  });
+  it("octal 0177.0.0.1 = 127.0.0.1", () => {
+    expect(normalizeNumericIp("0177.0.0.1")).toBe("127.0.0.1");
+  });
+  it("hostname normal não é IP numérico", () => {
+    expect(normalizeNumericIp("loja.exemplo.com")).toBeNull();
+    expect(normalizeNumericIp("exemplo123.com")).toBeNull();
+  });
+});
+
+describe("assertPublicUrl", () => {
+  const publicLookup = async () => [{ address: "93.184.216.34", family: 4 }];
+  const privateLookup = async () => [{ address: "10.0.0.9", family: 4 }];
+
+  it("aceita URL pública com DNS público", async () => {
+    const url = await assertPublicUrl("https://loja.exemplo.com.br/produto/1", publicLookup);
+    expect(url.hostname).toBe("loja.exemplo.com.br");
+  });
+
+  it("bloqueia IP literal privado e metadata", async () => {
+    await expect(assertPublicUrl("http://169.254.169.254/latest/meta-data/", publicLookup)).rejects.toBeInstanceOf(
+      SsrfBlockedError,
+    );
+    await expect(assertPublicUrl("http://127.0.0.1/admin", publicLookup)).rejects.toBeInstanceOf(
+      SsrfBlockedError,
+    );
+    await expect(assertPublicUrl("http://10.1.2.3:8080/", publicLookup)).rejects.toBeInstanceOf(
+      SsrfBlockedError,
+    );
+    await expect(assertPublicUrl("http://192.168.0.1/", publicLookup)).rejects.toBeInstanceOf(
+      SsrfBlockedError,
+    );
+  });
+
+  it("bloqueia hostname que resolve para IP privado", async () => {
+    await expect(
+      assertPublicUrl("https://interno.exemplo.com/", privateLookup),
+    ).rejects.toBeInstanceOf(SsrfBlockedError);
+  });
+
+  it("bloqueia localhost, credencial embutida e protocolo não-http", async () => {
+    await expect(assertPublicUrl("http://localhost:3000/", publicLookup)).rejects.toBeInstanceOf(
+      SsrfBlockedError,
+    );
+    await expect(
+      assertPublicUrl("https://usuario:senha@loja.exemplo.com/", publicLookup),
+    ).rejects.toBeInstanceOf(SsrfBlockedError);
+    await expect(assertPublicUrl("file:///etc/passwd", publicLookup)).rejects.toBeInstanceOf(
+      SsrfBlockedError,
+    );
+    await expect(assertPublicUrl("gopher://loja.exemplo.com/", publicLookup)).rejects.toBeInstanceOf(
+      SsrfBlockedError,
+    );
+  });
+
+  it("bloqueia IP em forma decimal e hexadecimal", async () => {
+    await expect(assertPublicUrl("http://2130706433/", publicLookup)).rejects.toBeInstanceOf(
+      SsrfBlockedError,
+    );
+    await expect(assertPublicUrl("http://0x7f000001/", publicLookup)).rejects.toBeInstanceOf(
+      SsrfBlockedError,
+    );
+    await expect(assertPublicUrl("http://0177.0.0.1/", publicLookup)).rejects.toBeInstanceOf(
+      SsrfBlockedError,
+    );
+  });
+
+  it("bloqueia URL inválida e hostname sem resolução", async () => {
+    await expect(assertPublicUrl("não é url", publicLookup)).rejects.toBeInstanceOf(SsrfBlockedError);
+    await expect(
+      assertPublicUrl("https://inexistente.exemplo/", async () => {
+        throw new Error("ENOTFOUND");
+      }),
+    ).rejects.toBeInstanceOf(SsrfBlockedError);
+  });
+});

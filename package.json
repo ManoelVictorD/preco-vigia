@@ -1,0 +1,38 @@
+{
+  "dependencies": {
+    "@fastify/static": "^11.0.0",
+    "@fastify/swagger": "^9.5.0",
+    "better-sqlite3": "^12.4.1",
+    "fastify": "^5.6.1",
+    "fastify-type-provider-zod": "^6.1.0",
+    "zod": "^4.1.12"
+  },
+  "description": "Vigia de preços de concorrente com alerta no WhatsApp — auto-hospedado. Cadastre URLs de produtos, acompanhe o histórico de preços e receba alerta quando o preço cair abaixo do limite ou mudar.",
+  "devDependencies": {
+    "@eslint/js": "^9.36.0",
+    "@types/better-sqlite3": "^7.6.13",
+    "@types/node": "^24.5.2",
+    "eslint": "^9.36.0",
+    "tsx": "^4.20.5",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.44.1",
+    "vitest": "^4.1.12"
+  },
+  "engines": {
+    "node": ">=24.22.3"
+  },
+  "license": "MIT",
+  "name": "preco-vigia",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "postbuild": "rm -rf dist/panel && cp -r src/panel dist/panel",
+    "dev": "tsx watch src/server.ts",
+    "lint": "eslint src tests",
+    "start": "node dist/server.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "type": "module",
+  "version": "1.0.0"
+}

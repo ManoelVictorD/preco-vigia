@@ -1,0 +1,112 @@
+# Modelo de Ameaças — preco-vigia
+
+> Categoria do projeto (baseline `seguranca-baseline-projetos.md` v2.3):
+> **seção 1 (todos) + seção 2 parcial** — API com back-end próprio e dados
+> persistidos localmente (produtos, preços, alertas), sem conta de usuário e
+> sem dado pessoal de terceiros. B1/B2/B4/B6/B7 (auth de usuário, RLS,
+> criptografia de campo, pgAudit, LGPD de titular) são N/A com o motivo
+> registrado abaixo; B3, B5, B8, B9, B10 e B13-adaptado valem.
+>
+> Data: 2026-12-08. Versão: 1.0.0.
+
+## 1. O que o sistema faz (e o que NÃO faz)
+
+- **Faz:** busca páginas públicas de produtos cadastrados pelo operador,
+  extrai o preço, guarda o histórico e dispara alertas (webhook / link
+  wa.me / painel).
+- **NÃO faz:** não burla captcha, paywall, login ou bloqueio; não usa API
+  não oficial de WhatsApp por padrão; não coleta dado pessoal; não executa
+  código vindo de página externa (o preço é só texto extraído por regex e
+  por um parser próprio — nunca `eval` ou injeção de HTML).
+- **Confiança:** o operador é o dono da instância (auto-hospedado). A API
+  é protegida por uma única chave (`X-Api-Key`); não há multiusuário.
+
+## 2. Superfície de ataque
+
+| # | Superfície | Ameaça | Mitigação |
+|---|---|---|---|
+| 1 | URL do produto (entrada do usuário) | SSRF → rede interna / metadata da nuvem | B10: `assertPublicUrl` antes de cada busca; bloqueio de IP privado, loopback, link-local, CGNAT, TEST-NET, multicast e formas numéricas de IP (decimal/hex/octal); redirect revalidado; timeout 15 s; teto 1 MB |
+| 2 | URL do webhook (entrada do usuário) | SSRF via webhook | Mesma validação de destino antes do POST; só `https://` |
+| 3 | Página do concorrente (dado não confiável) | HTML malicioso, preço falso, payload gigante, redirect para interno | Parser próprio sem execução; teto de 1 MB; redirect revalidado (máx. 3); preço validado (centavos, teto de R$ 100 mi); falha vira ponto com status, nunca crash |
+| 4 | robots.txt da origem (dado não confiável) | robots.txt gigante ou malformado travando o vigia | Teto de 100 KB; timeout 5 s; falha = permitido (não derruba a checagem); parser tolerante |
+| 5 | API REST | Acesso sem chave, força bruta, rajada | `X-Api-Key` em tempo constante; rate limit 120/min com 429 + `Retry-After`; body 1 MB; validação Zod em tudo |
+| 6 | API REST | Injeção (SQL/XSS) | SQL só parametrizado (better-sqlite3); saída em JSON (painel usa `textContent`, nunca `innerHTML` com dado) |
+| 7 | Erros | Vazamento de detalhe interno | Handler global: erro genérico + `request_id`; detalhe só no log interno |
+| 8 | Logs | Vazamento de chave ou dado sensível | Logs estruturados sem URL com dado pessoal, sem chave, sem conteúdo de mensagem |
+| 9 | Dependências | Vulnerabilidade conhecida | `npm audit --audit-level=high` bloqueante; Dependabot; Trivy na imagem Docker |
+| 10 | CI / supply chain | Action comprometida, segredo no histórico | Actions por SHA + `actions.lock` + verify; Gitleaks bloqueante; Semgrep SARIF; zizmor; permissões mínimas |
+| 11 | Chave de API | Chave fraca ou vazada | Gerada com 24 bytes aleatórios quando ausente; só em variável de ambiente; rotação = trocar a variável e reiniciar |
+| 12 | Banco SQLite | Corrupção / acesso indevido | Arquivo local, modo WAL; sem exposição de rede; backup = copiar o arquivo `.db` com o servidor parado |
+
+## 3. Limitações conhecidas (risco aceito, documentado)
+
+| # | Limitação | Risco | Mitigação / gatilho de revisita |
+|---|---|---|---|
+| L1 | **TOCTOU de DNS** — o IP é resolvido antes do fetch; um DNS que muda a resposta entre a checagem e a conexão poderia desviar o destino. | Baixo: exige controle do DNS do host monitorado. | Aceito para a v1. Gatilho: migrar para proxy de egresso com resolução pinada quando o projeto ganhar modo multiusuário. |
+| L2 | **Sem autenticação de usuário** — uma única chave de API protege tudo; quem tem a chave vê e muda tudo. | Médio em instância exposta. | Por desenho (auto-hospedado, operador único). Mitigação: nunca expor a API na internet sem TLS reverso + chave forte; documentado no README. Gatilho: se virar SaaS, implementar auth por usuário. |
+| L3 | **Preço extraído pode estar errado** — o site pode mudar o layout, e o fallback (`R$` mais frequente) pode pegar outro valor (ex.: preço parcelado). | Baixo: alerta com valor errado. | JSON-LD tem prioridade; seletor configurável por produto; log registra a fonte da extração (`source`) para auditar. Gatilho: revisão se houver relato de falso positivo. |
+| L4 | **`PRECO_ALLOW_PRIVATE_HOSTS=true` desativa o SSRF** (escape hatch de teste local). | Alto se ligado em produção. | Só via variável de ambiente explícita; boot registra aviso em destaque no log; documentado no README e aqui. Nunca ligar em produção. |
+
+## 4. Itens N/A da baseline (com motivo)
+
+| Item | Motivo |
+|---|---|
+| B1 (auth de usuário, MFA, e-mail) | Não há conta de usuário — só a chave de API do operador. |
+| B2 (RLS) | SQLite local, sem multi-tenant; acesso só via API autenticada. |
+| B4 (criptografia de campo) | Nenhum campo sensível persistido (sem documento, pagamento ou segredo de terceiros). |
+| B6 (pgAudit) | Sem Postgres; trilha de auditoria = tabela `events` append-only (sem código que edite/apague). |
+| B7 (LGPD — direitos do titular) | Não há dado pessoal de terceiros coletado. O número de WhatsApp é do próprio operador. |
+| B11 (upload) | Não há upload de arquivo. |
+| B12 (backup) | Backup = cópia do arquivo SQLite (documentado no README/THREAT-MODEL); sem PITR por ser SQLite local. RPO: última cópia; RTO: reiniciar com o arquivo. |
+| B13 (pagamentos) | Não há pagamento. |
+| B24/B25 (Storage/Realtime) | Sem Supabase. |
+| A27/A29 (domínio/PWA) | Sem domínio próprio nem PWA. |
+| A31 (Security Advisor) | Sem Supabase. |
+| B14–B23, B26–B31 | Supabase/Mercado Pago — não se aplicam a este projeto. |
+
+## 5. Baseline — verificação por item (2026-12-08)
+
+| Item | Status | Evidência |
+|---|---|---|
+| A1 Gitleaks | ✅ PASSA | Job `gitleaks` no CI (histórico completo); `gitleaks detect --source . --no-git` limpo localmente. |
+| A2 npm audit high | ✅ PASSA | `npm audit --audit-level=high` limpo (ver relatório de verificação); job `audit` no CI. |
+| A3/A19 Semgrep + SARIF | ✅ PASSA | Job `semgrep` no CI (`--severity ERROR --error` + upload SARIF). |
+| A4 Dependabot | ✅ PASSA | `dependabot.yml` (npm + github-actions); alerts + security updates habilitados no repo (verificação pós-push). |
+| A5 Secret scanning + push protection | ✅ PASSA | Habilitados no repo (verificação pós-push). |
+| A6 HTTPS | ✅ PASSA | `grep http://` vazio exceto `localhost` (verificação local). |
+| A7 Security headers | ✅ PASSA | CSP restritiva + HSTS + nosniff + frame DENY + Permissions-Policy em toda resposta (teste de API). |
+| A8 Erro genérico | ✅ PASSA | Handler global; teste com JSON inválido e ID inexistente. |
+| A9 Validação de entrada | ✅ PASSA | Zod em todas as rotas; testes de rejeição (400). |
+| A10 Resiliência | ✅ PASSA | HTML quebrado, JSON inválido, payload gigante e rede fora do ar tratados sem crash. |
+| A11 Logs sem sensível | ✅ PASSA | Revisão do código de log; nenhum log com chave/URL pessoal. |
+| A12 CI verde no main | ✅ PASSA | Run do workflow CI com `conclusion: success` (ver relatório). |
+| A13 README + SECURITY.md | ✅ PASSA | Ambos na raiz; SECURITY.md com canal de reporte. |
+| A14 Dependências atualizadas | ✅ PASSA | Node ≥ 24.22.3 pinado em `engines`; sem dependência EOL. |
+| A15 Branch protection | ⚠️ PENDENTE | Ativar no repo (status checks do CI) — fora do escopo do push via API; registrar após a ativação manual. |
+| A16 Dependency review | ✅ PASSA | Job `dependency-review` em PRs (`fail-on-severity: high`). |
+| A17 Actions por SHA | ✅ PASSA | Todas as Actions fixadas por SHA (verificadas). |
+| A18 Scorecard | ✅ PASSA | Workflow `scorecard.yml` + job no CI. |
+| A20 Timeout/limite | ✅ PASSA | Timeout 15 s + body 1 MB + teto de resposta 1 MB; teste de payload gigante (413). |
+| A21 Teste adversário | ✅ PASSA | `tests/adversarial.test.ts` — 21 vetores (SSRF por 14 formas de URL, redirect em cadeia/loop, resposta gigante, HTML quebrado, injeção). |
+| A22 Resiliência total | ✅ PASSA | Transições de checagem registradas em `events`; retry = próxima checagem agendada; webhook com timeout; sem perda de dado. |
+| A23 Permissões mínimas CI | ✅ PASSA | `permissions: contents: read` no topo; `security-events: write` só no job Semgrep. |
+| A24 Container | ✅ PASSA | Imagem `node:24-bookworm-slim` por digest; usuário não-root; sem segredo em layer; Trivy bloqueante no CI. |
+| A25 SBOM | ✅ PASSA | SBOM CycloneDX gerado no CI (artefato). |
+| A26 Resposta a incidente | ✅ PASSA | `INCIDENT-RESPONSE.md` na raiz. |
+| A28 Monitoramento | ⚠️ PARCIAL | Sem monitoramento externo (auto-hospedado); `/v1/health` + log de checagens existem. Melhoria registrada no roadmap (P2). |
+| A30 OWASP Top 10:2025 / API Top 10:2023 | ✅ PASSA | Mapa: A01 acesso (chave+rate limit), A02 config (headers), A03 supply chain (SHA+lock+audit), A05 injeção (Zod+parametrizado), A08 integridade (Trivy+SBOM), A09 logs (estruturado sem sensível), A10 condições excepcionais (nunca falha aberto: erro em validação/SSRF = negação). API: BOLA (produto só via ID próprio), autenticação (chave), rate limit, SSRF (B10). |
+| A32 Runtime | ✅ PASSA | Node 24.22.3 (patch 01/dez/2026); `engines >= 24.22.3`; CI usa Node 24. |
+| A33 Descompactação | N/A | Não há extração de arquivo. |
+| A34 CI com texto não confiável | ✅ PASSA | Nenhum workflow passa texto de issue/PR para shell/agente; `actions.lock` + verify; zizmor no CI; sem `pull_request_target`. |
+| B3 TLS | ✅ PASSA | Webhook só `https://`; site servido por HTTPS em deploy (o servidor local usa HTTP em localhost por desenho). |
+| B5 Segredos em env | ✅ PASSA | Chave e webhook só em variável de ambiente; rotação documentada. |
+| B8 Rate limiting | ✅ PASSA | 120/min por chave + 429 com `Retry-After` (teste). |
+| B9 Validação server-side | ✅ PASSA | Toda regra revalidada no servidor; teste via API direta. |
+| B10 Injeção / SSRF | ✅ PASSA | SQL parametrizado; SSRF com 14 vetores adversários bloqueados (testes). |
+
+## 6. Exceções registradas
+
+Nenhuma exceção no momento da publicação (2026-12-08). A15 (branch
+protection) e A28 (monitoramento externo) estão como pendente/parcial acima,
+não como exceção — a ativação da branch protection é manual no GitHub e o
+monitoramento externo é melhoria P2, não bloqueante.

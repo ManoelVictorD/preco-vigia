@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Painel do preco-vigia — monitore preços de concorrentes, acompanhe o histórico e receba alertas quando o preço cair.">
+  <title>preco-vigia — Painel do Vigia</title>
+  <link rel="stylesheet" href="/panel/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+        <circle cx="24" cy="24" r="21" fill="none" stroke="#F43F5E" stroke-width="3"/>
+        <circle cx="24" cy="24" r="13" fill="none" stroke="#F43F5E" stroke-width="2" stroke-dasharray="4 3"/>
+        <circle cx="24" cy="24" r="6" fill="#F43F5E"/>
+        <circle cx="24" cy="24" r="2.5" fill="#fff"/>
+        <path d="M24 3v5M24 40v5M3 24h5M40 24h5" stroke="#F43F5E" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+      <div class="brand-text">
+        <h1>PREÇO VIGIA</h1>
+        <p>o preço do concorrente, sempre no seu radar</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="key-box">
+        <label for="api-key">Chave de API</label>
+        <input id="api-key" type="password" placeholder="PRECO_API_KEY" autocomplete="off" spellcheck="false">
+        <button id="key-save" type="button">Conectar</button>
+      </div>
+      <div class="live" id="live-indicator" aria-live="polite">
+        <span class="live-dot" id="live-dot"></span>
+        <span id="live-text">desconectado</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="stats" aria-label="Resumo">
+      <div class="stat-card"><span class="stat-value" id="stat-total">—</span><span class="stat-label">produtos vigiados</span></div>
+      <div class="stat-card"><span class="stat-value" id="stat-enabled">—</span><span class="stat-label">checagens ativas</span></div>
+      <div class="stat-card stat-alert"><span class="stat-value" id="stat-below">—</span><span class="stat-label">abaixo do limite</span></div>
+      <div class="stat-card"><span class="stat-value" id="stat-alerts">—</span><span class="stat-label">alertas enviados</span></div>
+      <div class="stat-card"><span class="stat-value" id="stat-checks">—</span><span class="stat-label">checagens (24h)</span></div>
+      <div class="stat-card"><span class="stat-value" id="stat-failed">—</span><span class="stat-label">falhas (24h)</span></div>
+    </section>
+
+    <section class="panel-section" aria-label="Cadastrar produto">
+      <div class="section-head">
+        <h2>VIGIAR UM PRODUTO</h2>
+        <p class="section-sub">cadastre a URL da página do concorrente — o vigia checa sozinho, respeitando o robots.txt do site</p>
+      </div>
+      <form id="add-form" class="add-form">
+        <div class="field field-wide">
+          <label for="f-name">Nome do produto</label>
+          <input id="f-name" type="text" maxlength="120" required placeholder="Ex.: Fone sem fio X200 — Loja Concorrente">
+        </div>
+        <div class="field field-wide">
+          <label for="f-url">URL da página do produto</label>
+          <input id="f-url" type="url" maxlength="2048" required placeholder="https://loja-concorrente.com.br/produto/fone-x200">
+        </div>
+        <div class="field">
+          <label for="f-target">Preço limite (R$) — alerta quando atingir</label>
+          <input id="f-target" type="text" inputmode="decimal" placeholder="199,90">
+        </div>
+        <div class="field">
+          <label for="f-drop">Queda mínima p/ alertar (%)</label>
+          <input id="f-drop" type="number" min="1" max="100" value="5">
+        </div>
+        <div class="field">
+          <label for="f-interval">Intervalo entre checagens (min)</label>
+          <input id="f-interval" type="number" min="5" max="1440" value="60">
+        </div>
+        <div class="field">
+          <label for="f-selector">Seletor CSS do preço (opcional)</label>
+          <input id="f-selector" type="text" maxlength="256" placeholder="Ex.: .preco-venda">
+        </div>
+        <div class="field field-wide">
+          <label for="f-webhook">Webhook de alerta (opcional, https)</label>
+          <input id="f-webhook" type="url" maxlength="2048" placeholder="https://seu-sistema.exemplo.com.br/alertas">
+        </div>
+        <label class="check-line"><input id="f-notify" type="checkbox"> Avisar a cada mudança de preço (mesmo sem atingir o limite)</label>
+        <button class="btn-primary" type="submit">Começar a vigiar</button>
+        <p class="form-error" id="form-error" role="alert" hidden></p>
+      </form>
+    </section>
+
+    <section class="panel-section" aria-label="Produtos monitorados">
+      <div class="section-head">
+        <h2>PRODUTOS MONITORADOS</h2>
+        <p class="section-sub">preço atual, anterior e variação — clique num produto para ver o histórico</p>
+      </div>
+      <div class="table-wrap">
+        <table class="products-table">
+          <thead>
+            <tr>
+              <th>Produto</th>
+              <th>Preço atual</th>
+              <th>Anterior</th>
+              <th>Variação</th>
+              <th>Limite</th>
+              <th>Status</th>
+              <th>Última checagem</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="products-body">
+            <tr><td colspan="8" class="empty">Conecte com a chave de API para carregar os produtos.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel-section" id="detail-section" aria-label="Histórico do produto" hidden>
+      <div class="section-head">
+        <h2 id="detail-title">HISTÓRICO</h2>
+        <p class="section-sub" id="detail-sub"></p>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="chart" width="960" height="320" aria-label="Gráfico de histórico de preços"></canvas>
+        <p class="chart-empty" id="chart-empty" hidden>Sem pontos de preço suficientes para desenhar o gráfico.</p>
+      </div>
+      <div class="detail-grid">
+        <div class="detail-box">
+          <h3>Regras de alerta</h3>
+          <dl id="detail-rules"></dl>
+        </div>
+        <div class="detail-box">
+          <h3>Últimas checagens</h3>
+          <ul class="mini-list" id="detail-checks"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel-section" aria-label="Alertas enviados">
+      <div class="section-head">
+        <h2>ALERTAS ENVIADOS</h2>
+        <p class="section-sub">cada alerta disparado, com o canal e o status da entrega</p>
+      </div>
+      <ul class="alert-list" id="alerts-list">
+        <li class="empty">Nenhum alerta ainda.</li>
+      </ul>
+    </section>
+
+    <section class="panel-section" aria-label="Log de checagens">
+      <div class="section-head">
+        <h2>LOG DE CHECAGENS</h2>
+        <p class="section-sub">o que o vigia buscou, quando buscou e o que encontrou — inclusive bloqueios</p>
+      </div>
+      <ul class="mini-list" id="checks-list">
+        <li class="empty">Nenhuma checagem registrada.</li>
+      </ul>
+    </section>
+
+    <footer class="footnote">
+      <p><strong>Uso responsável.</strong> O preco-vigia respeita o robots.txt do site monitorado, usa User-Agent identificável, espera entre as checagens e nunca tenta burlar captcha ou paywall. Monitore apenas páginas públicas e respeite os termos do site — veja o README. O alerta padrão é via webhook ou link wa.me; o projeto não usa API não oficial de WhatsApp por padrão (risco de banimento do número).</p>
+      <p class="demo-note">Produtos marcados como (DEMO) têm dados sintéticos de demonstração e estão pausados — não são checados de verdade.</p>
+    </footer>
+  </main>
+
+  <script src="/panel/app.js"></script>
+</body>
+</html>

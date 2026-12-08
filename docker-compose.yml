@@ -1,0 +1,21 @@
+services:
+  preco-vigia:
+    build: .
+    container_name: preco-vigia
+    ports:
+      - "3000:3000"
+    environment:
+      # Fixe a chave aqui (ou num .env) para não mudar a cada boot.
+      # PRECO_API_KEY: troque-por-uma-chave-secreta
+      PRECO_DB_PATH: /app/data/preco-vigia.db
+      PRECO_SEED_DEMO: "true"
+      # Número de WhatsApp (só dígitos, com DDI) para o link wa.me dos alertas.
+      # PRECO_WHATSAPP_NUMBER: "5511999999999"
+      # Webhook padrão dos alertas (quando o produto não tem um próprio).
+      # PRECO_WEBHOOK_URL: "https://seu-sistema.exemplo.com.br/alertas"
+    volumes:
+      - preco-vigia-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  preco-vigia-data:

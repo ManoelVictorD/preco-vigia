@@ -1,0 +1,12 @@
+node_modules/
+dist/
+data/
+*.db
+*.db-wal
+*.db-shm
+.git/
+.github/
+tests/
+docs/
+.env
+npm-debug.log*
