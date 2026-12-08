@@ -31,7 +31,9 @@ jobs:
           cache: npm
       # A32 — runtime com o patch de segurança vigente (Node >= 24.22.3).
       - name: Conferir versão do Node (>= 24.22.3)
-        run: node -e "const v=process.versions.node.split('.').map(Number); if (v[0]<24 || (v[0]===24 && (v[1]<22 || (v[1]===22 && v[2]<3)))) { console.error('Node abaixo do mínimo A32: '+process.versions.node); process.exit(1); } console.log('Node '+process.versions.node+' OK')"
+        run: |
+          node --version
+          node -e "const v = process.versions.node.split('.').map(Number); const ok = v[0] > 24 || (v[0] === 24 && (v[1] > 22 || (v[1] === 22 && v[2] >= 3))); if (!ok) { console.error('Node abaixo do minimo A32: ' + process.versions.node); process.exit(1); } console.log('Node ' + process.versions.node + ' OK')"
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
