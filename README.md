@@ -38,7 +38,7 @@ Variáveis de ambiente:
 
 | Variável | Padrão | O que faz |
 |---|---|---|
-| `PRECO_API_KEY` | gerada no boot | Chave de API (`X-Api-Key`). Fixe em produção. |
+| `PRECO_API_KEY` | gerada no 1º boot e salva em `<pasta-do-banco>/.api-key` (0600) | Chave de API (`X-Api-Key`). Fixe em produção. |
 | `PRECO_DB_PATH` | `./data/preco-vigia.db` | Caminho do SQLite. |
 | `PORT` / `HOST` | `3000` / `0.0.0.0` | Porta e host do servidor. |
 | `PRECO_WHATSAPP_NUMBER` | — | Número (só dígitos, com DDI) para o link wa.me dos alertas. |
@@ -57,7 +57,11 @@ Variáveis de ambiente:
 docker compose up --build
 ```
 
-O banco persiste no volume `preco-vigia-data`. Fixe `PRECO_API_KEY` no `docker-compose.yml` (ou num `.env`) para a chave não mudar a cada boot.
+O banco persiste no volume `preco-vigia-data`. Sem `PRECO_API_KEY`, a chave gerada no 1º boot é salva em `/app/data/.api-key` (modo 0600, dentro do volume) e reutilizada nos boots seguintes — leia o arquivo para copiar a chave. Mesmo assim, fixe `PRECO_API_KEY` no `docker-compose.yml` (ou num `.env`) em produção.
+
+### Exposição / TLS
+
+Por padrão o compose publica a porta só em `127.0.0.1:3000` (acesso local). Para expor na internet, coloque um proxy reverso com TLS na frente (ex.: Caddy ou nginx com certificado Let's Encrypt) e nunca exponha a porta 3000 diretamente — a API só fala HTTP e a chave (`X-Api-Key`) precisa de TLS para não trafegar em claro.
 
 ## Como cadastrar um produto
 

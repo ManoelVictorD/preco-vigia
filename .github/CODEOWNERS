@@ -1,0 +1,3 @@
+# CODEOWNERS — quem revisa o quê (baseline A34).
+# Workflows de CI: só o mantenedor mexe.
+.github/workflows/ @ManoelVictorD

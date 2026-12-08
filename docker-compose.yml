@@ -3,7 +3,9 @@ services:
     build: .
     container_name: preco-vigia
     ports:
-      - "3000:3000"
+      # Só localhost: para expor na internet, use um proxy reverso com TLS
+      # (ver README, seção "Exposição / TLS") — nunca exponha a 3000 direto.
+      - "127.0.0.1:3000:3000"
     environment:
       # Fixe a chave aqui (ou num .env) para não mudar a cada boot.
       # PRECO_API_KEY: troque-por-uma-chave-secreta

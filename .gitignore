@@ -10,6 +10,8 @@ data/
 *.db
 *.db-wal
 *.db-shm
+# Chave de API gerada no boot (arquivo 0600 ao lado do banco — nunca commitar)
+**/.api-key
 
 # Ambiente (nunca commitar segredos)
 .env

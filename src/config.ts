@@ -1,15 +1,21 @@
 import { randomBytes } from "node:crypto";
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 
 /**
- * Configuração por variáveis de ambiente. Falha fechada: a chave de API é
- * gerada no primeiro boot e impressa UMA vez no log (nunca persistida em
- * arquivo, nunca no código). Em produção, fixe PRECO_API_KEY no ambiente.
+ * Configuração por variáveis de ambiente. Falha fechada: quando não há
+ * PRECO_API_KEY, a chave é gerada no primeiro boot e salva em
+ * `<pasta-do-banco>/.api-key` (modo 0600, só o dono lê) e reutilizada nos
+ * boots seguintes — nunca impressa no log, nunca no código. Em produção,
+ * fixe PRECO_API_KEY no ambiente.
  */
 export interface AppConfig {
   port: number;
   host: string;
   apiKey: string;
   apiKeyGenerated: boolean;
+  /** Caminho do arquivo onde a chave gerada foi salva (null quando veio do ambiente ou o banco é em memória). */
+  apiKeyFile: string | null;
   dbPath: string;
   /** Intervalo entre varreduras do agendador (ms). */
   schedulerTickMs: number;
@@ -60,12 +66,45 @@ function parseBoolEnv(env: NodeJS.ProcessEnv, name: string, fallback: boolean): 
   throw new Error(`Variável ${name} inválida: "${raw}" (esperado true/false)`);
 }
 
+/**
+ * Resolve a chave de API. Com PRECO_API_KEY definida, usa ela (sem arquivo).
+ * Sem ela: lê `<pasta-do-banco>/.api-key` se existir (e corrige a permissão
+ * para 0600); senão gera uma chave nova e a salva com modo 0600. Arquivo
+ * vazio ou malformado é descartado e regenerado. Banco em memória não tem
+ * arquivo — a chave é efêmera (só aquele boot).
+ */
+function resolveApiKey(
+  apiKeyFromEnv: string | undefined,
+  dbPath: string,
+): { apiKey: string; apiKeyFile: string | null } {
+  if (apiKeyFromEnv !== undefined && apiKeyFromEnv !== "") {
+    return { apiKey: apiKeyFromEnv, apiKeyFile: null };
+  }
+  if (dbPath === ":memory:") {
+    return { apiKey: randomBytes(24).toString("hex"), apiKeyFile: null };
+  }
+  const keyFile = join(dirname(dbPath), ".api-key");
+  mkdirSync(dirname(keyFile), { recursive: true });
+  if (existsSync(keyFile)) {
+    const saved = readFileSync(keyFile, "utf8").trim();
+    if (/^[0-9a-f]{48}$/.test(saved)) {
+      chmodSync(keyFile, 0o600);
+      return { apiKey: saved, apiKeyFile: keyFile };
+    }
+    // Arquivo malformado: descarta e regenera abaixo.
+  }
+  const generated = randomBytes(24).toString("hex");
+  writeFileSync(keyFile, `${generated}\n`, { mode: 0o600 });
+  return { apiKey: generated, apiKeyFile: keyFile };
+}
+
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const apiKeyFromEnv = env.PRECO_API_KEY?.trim();
-  const apiKey =
-    apiKeyFromEnv !== undefined && apiKeyFromEnv !== ""
-      ? apiKeyFromEnv
-      : randomBytes(24).toString("hex");
+  const dbPath = env.PRECO_DB_PATH ?? "./data/preco-vigia.db";
+  // Chave gerada: persiste em arquivo 0600 ao lado do banco e é reutilizada
+  // nos boots seguintes (a chave nunca muda sozinha e nunca vai para o log).
+  // Banco em memória (:memory:) não tem onde persistir — chave efêmera.
+  const { apiKey, apiKeyFile } = resolveApiKey(apiKeyFromEnv, dbPath);
   const whatsappRaw = env.PRECO_WHATSAPP_NUMBER?.replace(/\D/g, "") ?? "";
   const webhookRaw = env.PRECO_WEBHOOK_URL?.trim() ?? "";
   return {
@@ -73,7 +112,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     host: env.HOST ?? "0.0.0.0",
     apiKey,
     apiKeyGenerated: apiKeyFromEnv === undefined || apiKeyFromEnv === "",
-    dbPath: env.PRECO_DB_PATH ?? "./data/preco-vigia.db",
+    apiKeyFile,
+    dbPath,
     schedulerTickMs: parseIntEnv(env, "PRECO_SCHEDULER_TICK_MS", 15_000),
     checkConcurrency: parseIntEnv(env, "PRECO_CHECK_CONCURRENCY", 2),
     fetchTimeoutMs: parseIntEnv(env, "PRECO_FETCH_TIMEOUT_MS", 15_000),

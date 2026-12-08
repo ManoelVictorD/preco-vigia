@@ -70,7 +70,7 @@
 |---|---|---|
 | A1 Gitleaks | ✅ PASSA | Job `gitleaks` no CI (histórico completo); `gitleaks detect --source . --no-git` limpo localmente. |
 | A2 npm audit high | ✅ PASSA | Job `audit` no CI passou (run 48015420376, 2026-12-08) + Dependabot alerts (GHSA) = 0 abertas (verificado 2026-12-08). O `npm audit` LOCAL não completa nesta VM (timeout no endpoint do registry — limitação do ambiente, não do projeto; ver §6). O job do CI é a verificação autoritativa. |
-| A3/A19 Semgrep + SARIF | ✅ PASSA | Job `semgrep` no CI (`--severity ERROR --error` + upload SARIF) passou; 0 alertas de code-scanning originados pelo Semgrep. Os 7 alertas abertos no code-scanning são do Scorecard (ver §6) — não são vulnerabilidades. |
+| A3/A19 Semgrep + SARIF | ✅ PASSA | Job `semgrep` no CI (`--severity ERROR --error` + upload SARIF) passou; 0 alertas de code-scanning originados pelo Semgrep. CodeQL `security-extended` adicionado em 2026-12-08 (job `codeql` no CI). Os 7 alertas abertos no code-scanning são do Scorecard (ver §6) — não são vulnerabilidades. |
 | A4 Dependabot | ✅ PASSA | `dependabot.yml` (npm + github-actions); alerts + security updates habilitados no repo (verificação pós-push). |
 | A5 Secret scanning + push protection | ✅ PASSA | Habilitados no repo (verificação pós-push). |
 | A6 HTTPS | ✅ PASSA | `grep http://` vazio exceto `localhost` (verificação local). |
@@ -78,11 +78,11 @@
 | A8 Erro genérico | ✅ PASSA | Handler global; teste com JSON inválido e ID inexistente. |
 | A9 Validação de entrada | ✅ PASSA | Zod em todas as rotas; testes de rejeição (400). |
 | A10 Resiliência | ✅ PASSA | HTML quebrado, JSON inválido, payload gigante e rede fora do ar tratados sem crash. |
-| A11 Logs sem sensível | ✅ PASSA | Revisão do código de log; nenhum log com chave/URL pessoal. |
+| A11 Logs sem sensível | ✅ PASSA | Corrigido em 2026-12-08: a chave gerada no boot era impressa no log (`main()`). Agora ela é salva em `<pasta-do-banco>/.api-key` (modo 0600) e o log só informa o caminho do arquivo — a chave nunca vai para o log. Nenhum log com chave/URL pessoal (verificado por revisão do código de log). |
 | A12 CI verde no main | ✅ PASSA | Run 48022778910 (head `6d69fab`) — `conclusion: success`; todos os 9 jobs passaram (lint/testes/build, audit, gitleaks, semgrep, zizmor, docker+Trivy, scorecard, actions.lock; dependency-review skipped — só roda em PR). |
 | A13 README + SECURITY.md | ✅ PASSA | Ambos na raiz; SECURITY.md com canal de reporte. |
 | A14 Dependências atualizadas | ✅ PASSA | Node ≥ 24.22.3 pinado em `engines`; sem dependência EOL. |
-| A15 Branch protection | ⚠️ PENDENTE | Ativar no repo (status checks do CI) — fora do escopo do push via API; registrar após a ativação manual. |
+| A15 Branch protection | ✅ PASSA | Ativa no `main` (verificado via API em 2026-12-08): exige os jobs do CI como status checks, sem exigir PR. A linha anterior ("pendente") estava desatualizada — a proteção já estava ativa. |
 | A16 Dependency review | ✅ PASSA | Job `dependency-review` em PRs (`fail-on-severity: high`). |
 | A17 Actions por SHA | ✅ PASSA | Todas as Actions fixadas por SHA (verificadas). |
 | A18 Scorecard | ✅ PASSA | Workflow `scorecard.yml` + job no CI. |
@@ -95,7 +95,7 @@
 | A26 Resposta a incidente | ✅ PASSA | `INCIDENT-RESPONSE.md` na raiz. |
 | A28 Monitoramento | ⚠️ PARCIAL | Sem monitoramento externo (auto-hospedado); `/v1/health` + log de checagens existem. Melhoria registrada no roadmap (P2). |
 | A30 OWASP Top 10:2025 / API Top 10:2023 | ✅ PASSA | Mapa: A01 acesso (chave+rate limit), A02 config (headers), A03 supply chain (SHA+lock+audit), A05 injeção (Zod+parametrizado), A08 integridade (Trivy+SBOM), A09 logs (estruturado sem sensível), A10 condições excepcionais (nunca falha aberto: erro em validação/SSRF = negação). API: BOLA (produto só via ID próprio), autenticação (chave), rate limit, SSRF (B10). |
-| A32 Runtime | ✅ PASSA | Node 24.22.3 (patch 01/dez/2026); `engines >= 24.22.3`; CI usa Node 24. |
+| A32 Runtime | ✅ PASSA | Node 24.22.3 (patch 01/dez/2026); `engines >= 24.22.3`; CI usa Node 24.22.3 pinado (2026-12-08). |
 | A33 Descompactação | N/A | Não há extração de arquivo. |
 | A34 CI com texto não confiável | ✅ PASSA | Nenhum workflow passa texto de issue/PR para shell/agente; `actions.lock` + verify; zizmor no CI; sem `pull_request_target`. |
 | B3 TLS | ✅ PASSA | Webhook só `https://`; site servido por HTTPS em deploy (o servidor local usa HTTP em localhost por desenho). |

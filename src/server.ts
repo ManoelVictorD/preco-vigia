@@ -309,8 +309,11 @@ async function main(): Promise<void> {
       JSON.stringify({
         ts: new Date().toISOString(),
         level: "warn",
-        msg: "PRECO_API_KEY não definida — chave gerada para esta execução (válida só neste boot)",
-        apiKey: config.apiKey,
+        msg:
+          config.apiKeyFile !== null
+            ? "PRECO_API_KEY não definida — chave gerada e salva em arquivo (modo 0600, só o dono lê); leia o arquivo para copiar a chave"
+            : "PRECO_API_KEY não definida — chave gerada só para esta execução (banco em memória)",
+        keyFile: config.apiKeyFile,
       }),
     );
   }
