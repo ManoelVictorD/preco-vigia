@@ -9,7 +9,7 @@
   },
   "description": "Vigia de preços de concorrente com alerta no WhatsApp — auto-hospedado. Cadastre URLs de produtos, acompanhe o histórico de preços e receba alerta quando o preço cair abaixo do limite ou mudar.",
   "devDependencies": {
-    "@eslint/js": "^9.36.0",
+    "@eslint/js": "^10.0.1",
     "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^24.5.2",
     "eslint": "^9.36.0",
