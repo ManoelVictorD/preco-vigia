@@ -86,7 +86,7 @@ export function isPathAllowed(
   });
   let bestRule: RobotsRule | null = null;
   for (const rule of group.rules) {
-    let matches = false;
+    let matches: boolean;
     try {
       matches = patternToRegExp(rule.pattern).test(path);
     } catch {
