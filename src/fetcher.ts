@@ -71,9 +71,9 @@ export async function safeFetch(
       });
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") {
-        throw new Error(`tempo esgotado ao buscar ${url.hostname} (${timeoutMs} ms)`);
+        throw new Error(`tempo esgotado ao buscar ${url.hostname} (${timeoutMs} ms)`, { cause: error });
       }
-      throw new Error(`falha ao buscar ${url.hostname}: ${errorMessage(error)}`);
+      throw new Error(`falha ao buscar ${url.hostname}: ${errorMessage(error)}`, { cause: error });
     } finally {
       clearTimeout(timeout);
     }
