@@ -21,7 +21,7 @@ Você perde venda para o concorrente sem saber o preço dele. Hoje você visita 
 
 ### Pré-requisitos
 
-- Node.js **≥ 24.22.3** (versão com o patch de segurança de 01/dez/2026 — baseline A32).
+- Node.js **≥ 24.24.0** (versão com o patch de segurança de 09/dez/2026 — baseline A32).
 - Docker (opcional, para rodar em container).
 
 ### Local

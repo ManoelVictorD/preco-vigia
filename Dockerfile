@@ -1,13 +1,13 @@
 # syntax=docker/dockerfile:1
 # preco-vigia — imagem mínima, usuário não-root, sem segredo em layer (A24).
 # Imagem base pinada por digest (A17): node:24-bookworm-slim no digest do
-# release de segurança de 01/dez/2026 (Node 24.22.3, baseline A32).
+# release de segurança de 09/dez/2026 (Node 24.24.0, baseline v2.7 A32).
 # Multi-stage: build com TypeScript + compilação nativa do better-sqlite3,
 # runtime mínimo.
 # better-sqlite3 não tem prebuilt para todo alvo: o build stage instala as
 # ferramentas de compilação (python3/make/g++) e compila o módulo nativo;
 # o runtime só copia o node_modules já compilado e podado (sem dev deps).
-FROM node:24-bookworm-slim@sha256:8e12e31d005d7c14673383bdc64449a483168ec397230792c493fce5c28013e8 AS build
+FROM node:24.24.0-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS build
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ \
   && rm -rf /var/lib/apt/lists/*
@@ -17,7 +17,7 @@ COPY tsconfig.json ./
 COPY src ./src
 RUN npm run build && npm prune --omit=dev
 
-FROM node:24-bookworm-slim@sha256:8e12e31d005d7c14673383bdc64449a483168ec397230792c493fce5c28013e8 AS runtime
+FROM node:24.24.0-bookworm-slim@sha256:115c0283a4266dd3efe6c0cd3841738842d8fd66fb8b4fd2eebbaee2ff7d27b8 AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 # Atualiza os pacotes Debian e remove o npm/npx do runtime: o npm embarcado
