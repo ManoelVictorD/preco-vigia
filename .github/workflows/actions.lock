@@ -32,6 +32,9 @@ workflows:
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5'
         - 'github/codeql-action@915412ff23e8b7659517e607487dbeae018f2934'
+    '.github/workflows/secret-scan.yml':
+        - 'actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803'
+        - 'trufflesecurity/trufflehog@4ef51f69ca6347aaa76a5e64a87eac9c0c909f71'
     '.github/workflows/socket.yml':
         - 'SocketDev/action@ba6de6cc0565af1f42295590380973573297e31f'
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
@@ -50,6 +53,11 @@ dependencies:
     'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1':
         ref: 'v7.0.1'
         commit: 'sha1-3d3c42e5aac5ba805825da76410c181273ba90b1'
+        owner_id: 44036562
+        repo_id: 197814629
+    'actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803':
+        ref: 'v6'
+        commit: 'sha1-d23441a48e516b6c34aea4fa41551a30e30af803'
         owner_id: 44036562
         repo_id: 197814629
     'actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce':
@@ -107,6 +115,11 @@ dependencies:
         repo_id: 204199630
         uses:
             - 'actions/cache@v4'
+    'trufflesecurity/trufflehog@4ef51f69ca6347aaa76a5e64a87eac9c0c909f71':
+        ref: 'v3.100.1'
+        commit: 'sha1-4ef51f69ca6347aaa76a5e64a87eac9c0c909f71'
+        owner_id: 79229934
+        repo_id: 77726177
     'zizmorcore/zizmor-action@bd12b495c90993a4301c73398142281a61499af3':
         ref: 'v0.9.0'
         commit: 'sha1-bd12b495c90993a4301c73398142281a61499af3'
