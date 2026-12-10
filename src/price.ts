@@ -24,6 +24,19 @@ export interface ExtractedPrice {
 const MAX_PRICE_CENTS = 100_000_000_00; // R$ 100.000.000,00 — teto de sanidade
 
 /**
+ * Converte um valor numérico em centavos com as regras do contrato:
+ * finito, > 0 antes E depois do arredondamento (valor minúsculo como
+ * 5e-324 arredonda para 0 centavos — inválido), inteiro seguro e dentro
+ * do teto MAX_PRICE_CENTS. Retorna null quando inválido.
+ */
+function toCents(value: number): number | null {
+  if (!Number.isFinite(value) || value <= 0) return null;
+  const cents = Math.round(value * 100);
+  if (!Number.isSafeInteger(cents) || cents <= 0 || cents > MAX_PRICE_CENTS) return null;
+  return cents;
+}
+
+/**
  * Converte um texto de preço brasileiro em centavos.
  * Aceita: "R$ 1.234,56", "1234,56", "1.234,56", "99.90", "R$ 99".
  * Retorna null quando não há número válido.
@@ -53,10 +66,7 @@ export function parseBrlPrice(raw: string): number | null {
     normalized = cleaned;
   }
   const value = Number(normalized);
-  if (!Number.isFinite(value) || value <= 0) return null;
-  const cents = Math.round(value * 100);
-  if (!Number.isSafeInteger(cents) || cents > MAX_PRICE_CENTS) return null;
-  return cents;
+  return toCents(value);
 }
 
 export function formatBrl(cents: number): string {
@@ -79,14 +89,17 @@ function walkJsonLd(node: unknown, found: number[]): void {
   if (priceRaw !== undefined) {
     const cents =
       typeof priceRaw === "number"
-        ? Math.round(priceRaw * 100)
+        ? toCents(priceRaw)
         : typeof priceRaw === "string"
           ? parseBrlPrice(priceRaw)
           : null;
     if (cents !== null) found.push(cents);
   }
   // AggregateOffer: lowPrice é o preço a partir do qual o produto sai.
-  if (typeof obj.lowPrice === "number") found.push(Math.round(obj.lowPrice * 100));
+  if (typeof obj.lowPrice === "number") {
+    const cents = toCents(obj.lowPrice);
+    if (cents !== null) found.push(cents);
+  }
   if (typeof obj.lowPrice === "string") {
     const cents = parseBrlPrice(obj.lowPrice);
     if (cents !== null) found.push(cents);
