@@ -70,7 +70,7 @@
 |---|---|---|
 | A1 Gitleaks | ✅ PASSA | Job `gitleaks` no CI (histórico completo); `gitleaks detect --source . --no-git` limpo localmente. |
 | A2 npm audit high | ✅ PASSA | Job `audit` no CI passou (run 48015420376, 2026-12-08) + Dependabot alerts (GHSA) = 0 abertas (verificado 2026-12-08). O `npm audit` LOCAL não completa nesta VM (timeout no endpoint do registry — limitação do ambiente, não do projeto; ver §6). O job do CI é a verificação autoritativa. |
-| A3/A19 Semgrep + SARIF | ✅ PASSA | Job `semgrep` no CI (`--severity ERROR --error` + upload SARIF) passou; 0 alertas de code-scanning originados pelo Semgrep. CodeQL `security-extended` adicionado em 2026-12-08 (job `codeql` no CI). Os 7 alertas abertos no code-scanning são do Scorecard (ver §6) — não são vulnerabilidades. |
+| A3/A19 Semgrep + SARIF | ✅ PASSA | Job `semgrep` no CI (`--severity ERROR --error` + upload SARIF) passou; 0 alertas de code-scanning originados pelo Semgrep. CodeQL `security-extended` adicionado em 2026-12-08 (job `codeql` no CI). Os 6 alertas abertos no code-scanning são do Scorecard (ver §6) — não são vulnerabilidades (2 de placar + 4 de maturidade). |
 | A4 Dependabot | ✅ PASSA | `dependabot.yml` (npm + github-actions); alerts + security updates habilitados no repo (verificação pós-push). |
 | A5 Secret scanning + push protection | ✅ PASSA | Habilitados no repo (verificação pós-push). |
 | A6 HTTPS | ✅ PASSA | `grep http://` vazio exceto `localhost` (verificação local). |
@@ -147,17 +147,22 @@ nos logs e corrigidas nesta mesma passada:
   substituída por extração de texto via parser DOM, descartando
   subárvores `<script>`/`<style>`), `js/clear-text-storage-of-sensitive-data`
   em `src/panel/app.js` (chave em `sessionStorage` — agora só em memória,
-  digitada a cada sessão). Disposições do Scorecard: `SASTID` e
-  `PinnedDependenciesID` fecharam (CodeQL por SHA + Semgrep por versão
-  pinada — o sub-item `pipCommand` do `PinnedDependenciesID` volta a ser
-  sinalizado após o revert do hash pinning, limitação conhecida, ver
-  A32); `BranchProtectionID` fechou (branch protection ativa, 8 contexts);
-  `VulnerabilitiesID` reflete os 6 alertas do Dependabot criados pelo
-  `semgrep-requirements.txt` — removidos com o revert desta auditoria
-  (fechamento confirmado após o rescan do Dependabot); o repo tem 1 dia
-  (`MaintainedID`/`CIIBestPracticesID`), ainda não houve PR
-  (`CodeReviewID`), sem fuzzing (fora do escopo — `FuzzingID`). Gatilho
-  de revisita: reavaliar o placar após os primeiros PRs.
+  digitada a cada sessão). Disposições do Scorecard (re-verificado 10/12/2026): `SASTID` #7 ABERTO
+  (placar 8 — SAST detectado, mas só 5 de 11 commits recentes têm check
+  SAST; os commits sem SAST são anteriores ao CI) e `CITestsID` #12 ABERTO
+  (placar 4 — 2 de 5 PRs mergeados com check de teste; os demais PRs são
+  anteriores ao CI). Nenhum dos dois indica falta de ferramenta: CodeQL
+  `security-extended` + Semgrep rodam em todo push e o job de testes roda
+  em todo PR, todos verdes no HEAD. Os dois fecham sozinhos quando os
+  commits/PRs antigos saírem da janela do Scorecard (~30 commits / 5 PRs)
+  — não dispensar manualmente. `PinnedDependenciesID` fechado (CodeQL por
+  SHA + Semgrep por versão pinada); `BranchProtectionID` fechado (branch
+  protection ativa, 10 contexts); `VulnerabilitiesID` fechado (os 6
+  alertas do Dependabot criados pelo `semgrep-requirements.txt` foram
+  removidos com o revert; Dependabot 0). Maturidade: `MaintainedID` /
+  `CIIBestPracticesID` (repo novo), `CodeReviewID`, `FuzzingID` (fora do
+  escopo). Gatilho de revisita: reavaliar o placar após os próximos
+  pushes/PRs.
 - **A5 — padrões não-provedor + validity checks (INDISPONÍVEL,
   verificado 08/12/2026)**: verificado por API (PATCH 422/200 sem
   efeito) e pela interface web (navegador, sessão ManoelVictorD) — as
