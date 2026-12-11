@@ -125,7 +125,7 @@ A API oficial (WhatsApp Cloud API) é o caminho recomendado para envio automáti
 - **SAST (A3/A19):** Semgrep bloqueante em ERROR com envio de SARIF ao code scanning.
 
 Detalhes, ameaças e exceções: [`THREAT-MODEL.md`](THREAT-MODEL.md). Como reportar vulnerabilidade: [`SECURITY.md`](SECURITY.md). Arquitetura: [`docs/architecture.md`](docs/architecture.md).
-
+- **Canary token (A49):** tripwire de detecção — http://canarytokens.com/feedback/static/jdlrk7d23m8en1822kxn020l3/index.html — se alguém acessar essa URL, um alerta vai para o e-mail de monitoramento do mantenedor.
 ## Desenvolvimento
 
 ```bash
