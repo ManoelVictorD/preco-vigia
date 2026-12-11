@@ -36,6 +36,29 @@ describe("isPublicIp", () => {
   ])("bloqueia IP não público %s", (ip) => {
     expect(isPublicIp(ip)).toBe(false);
   });
+
+  // A21 11/12/2026 — IPv4 embutido em IPv6 (bypass provado ao vivo:
+  // isPublicIp devolvia true e net.connect em ::ffff:127.0.0.1 conecta).
+  it.each([
+    "::ffff:127.0.0.1",
+    "::ffff:7f00:1",
+    "::ffff:7f00:0001",
+    "0:0:0:0:0:ffff:127.0.0.1",
+    "0:0:0:0:0:ffff:7f00:1",
+    "::ffff:a9fe:a9fe", // 169.254.169.254 (metadata)
+    "::ffff:0a00:0001", // 10.0.0.1
+    "::ffff:c0a8:0101", // 192.168.1.1
+    "::127.0.0.1", // forma compatível ::/96 (depreciada)
+    "2002:7f00:1::", // 6to4 com 127.0.0.1 embutido
+    "2001:0000::1", // Teredo
+  ])("bloqueia IPv4 embutido em IPv6 %s", (ip) => {
+    expect(isPublicIp(ip)).toBe(false);
+  });
+
+  it("aceita IPv4 público embutido em IPv6 (::ffff:808:808 = 8.8.8.8)", () => {
+    expect(isPublicIp("::ffff:808:808")).toBe(true);
+    expect(isPublicIp("::ffff:5db8:d822")).toBe(true); // 93.184.216.34
+  });
 });
 
 describe("normalizeNumericIp — formas numéricas de IP", () => {
@@ -109,6 +132,26 @@ describe("assertPublicUrl", () => {
     await expect(assertPublicUrl("http://0177.0.0.1/", publicLookup)).rejects.toBeInstanceOf(
       SsrfBlockedError,
     );
+  });
+
+  // A21 11/12/2026 — URL literal com IPv4 mapeado em IPv6.
+  it("bloqueia URL com IPv4 mapeado em IPv6 (::ffff:127.0.0.1 e metadata)", async () => {
+    await expect(
+      assertPublicUrl("http://[::ffff:127.0.0.1]/", publicLookup),
+    ).rejects.toBeInstanceOf(SsrfBlockedError);
+    await expect(
+      assertPublicUrl("http://[::ffff:7f00:1]/", publicLookup),
+    ).rejects.toBeInstanceOf(SsrfBlockedError);
+    await expect(
+      assertPublicUrl("http://[::ffff:a9fe:a9fe]/latest/meta-data/", publicLookup),
+    ).rejects.toBeInstanceOf(SsrfBlockedError);
+  });
+
+  it("bloqueia hostname que resolve para IPv4 mapeado em IPv6", async () => {
+    const mappedLookup = async () => [{ address: "::ffff:127.0.0.1", family: 6 }];
+    await expect(
+      assertPublicUrl("https://alvo.exemplo.com/", mappedLookup),
+    ).rejects.toBeInstanceOf(SsrfBlockedError);
   });
 
   it("bloqueia URL inválida e hostname sem resolução", async () => {

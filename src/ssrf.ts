@@ -77,6 +77,18 @@ export function isPublicIp(ip: string): boolean {
   if (family === 6) {
     const lower = ip.toLowerCase();
     if (lower === "::1" || lower === "::") return false;
+    // IPv4 embutido em IPv6 (A21, 11/12/2026): ::ffff:127.0.0.1,
+    // ::ffff:7f00:1 e 0:0:0:0:0:ffff:127.0.0.1 são o loopback — o SO
+    // conecta neles como IPv4. Desempacota e aplica a regra de IPv4.
+    // Sem isso, isPublicIp("::ffff:127.0.0.1") devolvia true (bypass
+    // de SSRF provado ao vivo: net.connect em ::ffff:127.0.0.1 conecta).
+    const embedded = unpackEmbeddedIpv4(ip);
+    if (embedded !== null) return isPublicIp(embedded);
+    const groups = expandIpv6(ip);
+    if (groups !== null) {
+      if (groups[0] === 0x2002) return false; // 6to4 (2002::/16) — IPv4 embutido, via relay
+      if (groups[0] === 0x2001 && groups[1] === 0x0000) return false; // Teredo (2001::/32)
+    }
     if (
       lower.startsWith("fe8") ||
       lower.startsWith("fe9") ||
@@ -90,6 +102,71 @@ export function isPublicIp(ip: string): boolean {
     return true;
   }
   return false;
+}
+
+/**
+ * Expande um IPv6 textual para os 8 grupos de 16 bits. Aceita `::`,
+ * grupos hex e cauda pontilhada (ex.: `::ffff:127.0.0.1`). Devolve null
+ * quando o texto não é um IPv6 válido.
+ */
+export function expandIpv6(ip: string): number[] | null {
+  let s = ip.toLowerCase();
+  let tail: number[] = [];
+  if (s.includes(".")) {
+    // A cauda pontilhada ocupa os 2 últimos grupos (ex.: ::ffff:127.0.0.1).
+    // Cortar pelo fim do texto, não pelo último ":" — em "::127.0.0.1"
+    // o ":" pertence ao "::" e o corte por ":" o quebra.
+    const dotted = s.match(/(?:\d{1,3}\.){3}\d{1,3}$/)?.[0];
+    if (dotted === undefined) return null;
+    const parts = dotted.split(".");
+    const nums = parts.map(Number);
+    if (nums.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return null;
+    tail = [(nums[0] << 8) | nums[1], (nums[2] << 8) | nums[3]];
+    s = s.slice(0, s.length - dotted.length);
+    // Sobra um ":" separador — exceto quando o resto é o próprio "::".
+    if (s.endsWith(":") && !s.endsWith("::")) s = s.slice(0, -1);
+  }
+  const parseSide = (side: string): number[] | null => {
+    if (side === "") return [];
+    const out: number[] = [];
+    for (const p of side.split(":")) {
+      if (!/^[0-9a-f]{1,4}$/.test(p)) return null;
+      out.push(Number.parseInt(p, 16));
+    }
+    return out;
+  };
+  const halves = s.split("::");
+  if (halves.length > 2) return null;
+  if (halves.length === 2) {
+    const left = parseSide(halves[0]);
+    const right = parseSide(halves[1]);
+    if (left === null || right === null) return null;
+    const missing = 8 - tail.length - left.length - right.length;
+    if (missing < 0) return null;
+    return [...left, ...new Array<number>(missing).fill(0), ...right, ...tail];
+  }
+  const all = parseSide(s);
+  if (all === null) return null;
+  if (all.length + tail.length !== 8) return null;
+  return [...all, ...tail];
+}
+
+/**
+ * Desempacota o IPv4 embutido num IPv6: forma mapeada `::ffff:0:0/96`
+ * (ex.: `::ffff:127.0.0.1`, `::ffff:7f00:1`) e forma compatível `::/96`
+ * (depreciada, ex.: `::127.0.0.1`). Devolve o IPv4 pontuado ou null
+ * quando não há IPv4 embutido.
+ */
+export function unpackEmbeddedIpv4(ip: string): string | null {
+  const groups = expandIpv6(ip);
+  if (groups === null) return null;
+  const mapped =
+    groups.slice(0, 5).every((g) => g === 0) && groups[5] === 0xffff;
+  const compat = groups.slice(0, 6).every((g) => g === 0);
+  if (!mapped && !compat) return null;
+  const hi = groups[6];
+  const lo = groups[7];
+  return `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;
 }
 
 /**

@@ -90,4 +90,32 @@ describe("extractPriceFromHtml", () => {
     expect(extractPriceFromHtml("<html><body><p>produto esgotado</p></body></html>")).toBeNull();
     expect(extractPriceFromHtml("")).toBeNull();
   });
+
+  // A21 11/12/2026 — entrada hostil não pode estourar a pilha: JSON.parse
+  // aceita JSON-LD aninhado em 100 mil níveis e HTML com milhares de
+  // elementos aninhados; a extração tem que degradar sem lançar RangeError.
+  it("não estoura a pilha com JSON-LD profundamente aninhado", () => {
+    let nested = '{"price": 79.9}';
+    for (let i = 0; i < 5000; i++) nested = `{"a":${nested}}`;
+    const html = `<script type="application/ld+json">${nested}</script>`;
+    expect(() => extractPriceFromHtml(html)).not.toThrow();
+    // Acima do teto de profundidade, o preço profundo não é alcançado.
+    expect(extractPriceFromHtml(html)).toBeNull();
+  });
+
+  it("extrai o preço de JSON-LD aninhado dentro do teto", () => {
+    let nested = '{"price": 79.9}';
+    for (let i = 0; i < 10; i++) nested = `{"a":${nested}}`;
+    const html = `<script type="application/ld+json">${nested}</script>`;
+    expect(extractPriceFromHtml(html)?.priceCents).toBe(7990);
+  });
+
+  it("não estoura a pilha com HTML profundamente aninhado", () => {
+    const open = "<div>".repeat(20000);
+    const close = "</div>".repeat(20000);
+    const html = `<html><body>${open}<p>R$ 123,45</p>${close}</body></html>`;
+    expect(() => extractPriceFromHtml(html)).not.toThrow();
+    expect(extractPriceFromHtml(html)?.priceCents).toBe(12345);
+    expect(extractPriceFromHtml(html, "p")?.priceCents).toBe(12345);
+  });
 });

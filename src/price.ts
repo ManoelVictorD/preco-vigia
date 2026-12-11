@@ -78,33 +78,55 @@ export function formatBrl(cents: number): string {
 /* JSON-LD                                                             */
 /* ------------------------------------------------------------------ */
 
-function walkJsonLd(node: unknown, found: number[]): void {
-  if (node === null || typeof node !== "object") return;
-  if (Array.isArray(node)) {
-    for (const item of node) walkJsonLd(item, found);
-    return;
+/**
+ * Caminha o JSON-LD procurando preços. Iterativo (pilha explícita) com
+ * teto de profundidade e de nós: JSON.parse aceita aninhamento de 100 mil
+ * níveis e o `walk` recursivo estourava a pilha (RangeError, A21 11/12/2026
+ * — página maliciosa com JSON-LD profundo). Acima do teto, os nós mais
+ * fundos são ignorados; a extração segue com o que foi encontrado.
+ */
+const MAX_JSONLD_DEPTH = 100;
+const MAX_JSONLD_NODES = 10_000;
+
+function walkJsonLd(root: unknown, found: number[]): void {
+  const stack: { node: unknown; depth: number }[] = [{ node: root, depth: 0 }];
+  let seen = 0;
+  while (stack.length > 0) {
+    const { node, depth } = stack.pop()!;
+    if (node === null || typeof node !== "object") continue;
+    if (++seen > MAX_JSONLD_NODES) return;
+    if (depth > MAX_JSONLD_DEPTH) continue;
+    if (Array.isArray(node)) {
+      for (let i = node.length - 1; i >= 0; i--) {
+        stack.push({ node: node[i], depth: depth + 1 });
+      }
+      continue;
+    }
+    const obj = node as Record<string, unknown>;
+    const priceRaw = obj.price;
+    if (priceRaw !== undefined) {
+      const cents =
+        typeof priceRaw === "number"
+          ? toCents(priceRaw)
+          : typeof priceRaw === "string"
+            ? parseBrlPrice(priceRaw)
+            : null;
+      if (cents !== null) found.push(cents);
+    }
+    // AggregateOffer: lowPrice é o preço a partir do qual o produto sai.
+    if (typeof obj.lowPrice === "number") {
+      const cents = toCents(obj.lowPrice);
+      if (cents !== null) found.push(cents);
+    }
+    if (typeof obj.lowPrice === "string") {
+      const cents = parseBrlPrice(obj.lowPrice);
+      if (cents !== null) found.push(cents);
+    }
+    const values = Object.values(obj);
+    for (let i = values.length - 1; i >= 0; i--) {
+      stack.push({ node: values[i], depth: depth + 1 });
+    }
   }
-  const obj = node as Record<string, unknown>;
-  const priceRaw = obj.price;
-  if (priceRaw !== undefined) {
-    const cents =
-      typeof priceRaw === "number"
-        ? toCents(priceRaw)
-        : typeof priceRaw === "string"
-          ? parseBrlPrice(priceRaw)
-          : null;
-    if (cents !== null) found.push(cents);
-  }
-  // AggregateOffer: lowPrice é o preço a partir do qual o produto sai.
-  if (typeof obj.lowPrice === "number") {
-    const cents = toCents(obj.lowPrice);
-    if (cents !== null) found.push(cents);
-  }
-  if (typeof obj.lowPrice === "string") {
-    const cents = parseBrlPrice(obj.lowPrice);
-    if (cents !== null) found.push(cents);
-  }
-  for (const value of Object.values(obj)) walkJsonLd(value, found);
 }
 
 function extractJsonLd(html: string): number | null {
@@ -246,10 +268,22 @@ function parseDom(html: string): DomNode {
   return root;
 }
 
+/**
+ * Texto de um nó e de todos os descendentes, em pré-ordem. Iterativo
+ * (pilha explícita): a versão recursiva estourava a pilha numa página
+ * com milhares de elementos aninhados (RangeError, A21 11/12/2026).
+ */
 function textContent(node: DomNode): string {
-  let out = node.text;
-  for (const child of node.children) out += ` ${textContent(child)}`;
-  return out.replace(/\s+/g, " ").trim();
+  const parts: string[] = [];
+  const stack: DomNode[] = [node];
+  while (stack.length > 0) {
+    const current = stack.pop()!;
+    if (current.text !== "") parts.push(current.text);
+    for (let i = current.children.length - 1; i >= 0; i--) {
+      stack.push(current.children[i]);
+    }
+  }
+  return parts.join(" ").replace(/\s+/g, " ").trim();
 }
 
 interface CompoundSelector {
@@ -310,10 +344,15 @@ function matchesCompound(node: DomNode, sel: CompoundSelector): boolean {
   return true;
 }
 
+/** Coleta todos os descendentes em pré-ordem. Iterativo (pilha explícita): a versão recursiva estourava a pilha numa página com milhares de elementos aninhados (RangeError, A21 11/12/2026). */
 function collectAll(node: DomNode, out: DomNode[]): void {
-  for (const child of node.children) {
-    out.push(child);
-    collectAll(child, out);
+  const stack: DomNode[] = [...node.children].reverse();
+  while (stack.length > 0) {
+    const current = stack.pop()!;
+    out.push(current);
+    for (let i = current.children.length - 1; i >= 0; i--) {
+      stack.push(current.children[i]);
+    }
   }
 }
 
@@ -381,12 +420,18 @@ function extractFallback(html: string): number | null {
   // por inteiro; valores de atributo não entram (não são texto visível).
   const root = parseDom(html);
   const parts: string[] = [];
-  const walk = (node: DomNode): void => {
-    if (node.tag === "script" || node.tag === "style") return;
+  // Coleta iterativa (pilha explícita): a versão recursiva estourava a
+  // pilha numa página com milhares de elementos aninhados (RangeError,
+  // A21 11/12/2026). Subárvores <script>/<style> são puladas por inteiro.
+  const stack: DomNode[] = [root];
+  while (stack.length > 0) {
+    const node = stack.pop()!;
+    if (node.tag === "script" || node.tag === "style") continue;
     if (node.text !== "") parts.push(node.text);
-    for (const child of node.children) walk(child);
-  };
-  walk(root);
+    for (let i = node.children.length - 1; i >= 0; i--) {
+      stack.push(node.children[i]);
+    }
+  }
   const text = parts.join(" ").replace(/\u00a0/g, " ");
   const re = /R\$\s*([\d.,]+)/g;
   const counts = new Map<number, number>();
