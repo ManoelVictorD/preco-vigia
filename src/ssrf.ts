@@ -88,6 +88,16 @@ export function isPublicIp(ip: string): boolean {
     if (groups !== null) {
       if (groups[0] === 0x2002) return false; // 6to4 (2002::/16) — IPv4 embutido, via relay
       if (groups[0] === 0x2001 && groups[1] === 0x0000) return false; // Teredo (2001::/32)
+      if (groups[0] === 0x2001 && groups[1] === 0x0002) return false; // benchmarking 2001:2::/48
+      if ((groups[0] & 0xfff0) === 0x3ff0) return false; // documentação 3fff::/20
+      if ((groups[0] & 0xff00) === 0x5f00) return false; // SRv6 SIDs 5f00::/16
+      if ((groups[0] & 0xffc0) === 0xfec0) return false; // site-local fec0::/10 (depreciado)
+      if ((groups[0] & 0xffc0) === 0xfe80) return false; // link-local fe80::/10
+      if ((groups[0] & 0xfe00) === 0xfc00) return false; // ULA fc00::/7
+      if ((groups[0] & 0xff00) === 0xff00) return false; // multicast ff00::/8
+      if (groups[0] === 0x2001 && groups[1] === 0x0db8) return false; // documentação
+      if (groups.every((g) => g === 0)) return false; // ::
+      if (groups.slice(0, 7).every((g) => g === 0) && groups[7] === 1) return false; // ::1
     }
     if (
       lower.startsWith("fe8") ||
@@ -163,7 +173,13 @@ export function unpackEmbeddedIpv4(ip: string): string | null {
   const mapped =
     groups.slice(0, 5).every((g) => g === 0) && groups[5] === 0xffff;
   const compat = groups.slice(0, 6).every((g) => g === 0);
-  if (!mapped && !compat) return null;
+  // Traduzido ::ffff:0:0/96 e NAT64 64:ff9b::/96 / 64:ff9b:1::/48.
+  const translated =
+    groups.slice(0, 4).every((g) => g === 0) && groups[4] === 0xffff && groups[5] === 0;
+  const nat64 =
+    (groups[0] === 0x64 && groups[1] === 0xff9b && groups.slice(2, 6).every((g) => g === 0)) ||
+    (groups[0] === 0x64 && groups[1] === 0xff9b && groups[2] === 1);
+  if (!mapped && !compat && !translated && !nat64) return null;
   const hi = groups[6];
   const lo = groups[7];
   return `${(hi >> 8) & 0xff}.${hi & 0xff}.${(lo >> 8) & 0xff}.${lo & 0xff}`;

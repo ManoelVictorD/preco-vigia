@@ -34,6 +34,7 @@ export class Scheduler {
   private timer: NodeJS.Timeout | null = null;
   private stopped = false;
   private running = 0;
+  private inFlight = new Set<string>();
 
   constructor(options: SchedulerOptions) {
     this.db = options.db;
@@ -72,6 +73,8 @@ export class Scheduler {
     const executions: Promise<void>[] = [];
     for (const product of due) {
       if (this.running >= this.config.checkConcurrency) break;
+      if (this.inFlight.has(product.id)) continue; // sem duplicar checagem/alerta
+      this.inFlight.add(product.id);
       this.running += 1;
       processed += 1;
       executions.push(
@@ -85,6 +88,7 @@ export class Scheduler {
             });
           } finally {
             this.running -= 1;
+            this.inFlight.delete(product.id);
           }
         })(),
       );

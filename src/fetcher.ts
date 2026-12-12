@@ -70,15 +70,16 @@ export async function safeFetch(
         },
       });
     } catch (error) {
+      clearTimeout(timeout);
       if (error instanceof Error && error.name === "AbortError") {
         throw new Error(`tempo esgotado ao buscar ${url.hostname} (${timeoutMs} ms)`, { cause: error });
       }
       throw new Error(`falha ao buscar ${url.hostname}: ${errorMessage(error)}`, { cause: error });
-    } finally {
-      clearTimeout(timeout);
     }
 
     if (res.status >= 300 && res.status < 400) {
+      clearTimeout(timeout);
+      await res.body?.cancel().catch(() => undefined);
       const location = res.headers.get("location");
       if (location === null || location === "") {
         throw new Error(`redirect sem destino (HTTP ${res.status})`);
@@ -93,8 +94,13 @@ export async function safeFetch(
     }
 
     const contentType = res.headers.get("content-type") ?? "";
-    const body = await readBodyWithCap(res, maxBytes);
-    return { url: url.toString(), status: res.status, contentType, body };
+    try {
+      // O timeout cobre também a leitura do corpo (gotejamento lento).
+      const body = await readBodyWithCap(res, maxBytes);
+      return { url: url.toString(), status: res.status, contentType, body };
+    } finally {
+      clearTimeout(timeout);
+    }
   }
 }
 

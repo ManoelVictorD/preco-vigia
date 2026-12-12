@@ -45,6 +45,11 @@ function createRateLimiter(max: number, windowMs: number) {
   const hits = new Map<string, { count: number; windowStart: number }>();
   return (key: string): boolean => {
     const now = Date.now();
+    if (hits.size > 10_000) {
+      for (const [k, v] of hits) {
+        if (now - v.windowStart >= windowMs) hits.delete(k);
+      }
+    }
     const entry = hits.get(key);
     if (entry === undefined || now - entry.windowStart >= windowMs) {
       hits.set(key, { count: 1, windowStart: now });
@@ -94,6 +99,7 @@ export function buildApp(options: BuildAppOptions = {}): BuiltApp {
     // A20 — limite de payload (1 MB por body) + timeout de conexão.
     bodyLimit: 1024 * 1024,
     connectionTimeout: 30_000,
+    requestTimeout: 30_000,
   }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
@@ -161,6 +167,20 @@ export function buildApp(options: BuildAppOptions = {}): BuiltApp {
     return payload;
   });
 
+  // ---- rate limit: /v1/*, por IP e ANTES da autenticação (B8) ----------------
+  const allowRequest = options.disableRateLimit
+    ? () => true
+    : createRateLimiter(config.rateLimitMax, config.rateLimitWindowMs);
+  app.addHook("onRequest", async (request, reply) => {
+    if (!request.url.startsWith("/v1/")) return;
+    if (request.url === "/v1/health" || request.url.startsWith("/v1/health?")) return;
+    const key = request.ip;
+    if (!allowRequest(key)) {
+      void reply.header("retry-after", String(Math.ceil(config.rateLimitWindowMs / 1000)));
+      throw ApiError.tooManyRequests();
+    }
+  });
+
   // ---- autenticação: X-Api-Key em tudo sob /v1 (exceto /health) --------------
   app.addHook("onRequest", async (request, _reply) => {
     if (!request.url.startsWith("/v1/")) return;
@@ -168,20 +188,6 @@ export function buildApp(options: BuildAppOptions = {}): BuiltApp {
     const apiKey = request.headers["x-api-key"];
     if (typeof apiKey !== "string" || !keysEqual(apiKey, config.apiKey)) {
       throw ApiError.unauthorized();
-    }
-  });
-
-  // ---- rate limit: /v1/*, por chave de API (B8) ------------------------------
-  const allowRequest = options.disableRateLimit
-    ? () => true
-    : createRateLimiter(config.rateLimitMax, config.rateLimitWindowMs);
-  app.addHook("onRequest", async (request, reply) => {
-    if (!request.url.startsWith("/v1/")) return;
-    if (request.url === "/v1/health" || request.url.startsWith("/v1/health?")) return;
-    const key = String(request.headers["x-api-key"] ?? "anonymous");
-    if (!allowRequest(key)) {
-      void reply.header("retry-after", String(Math.ceil(config.rateLimitWindowMs / 1000)));
-      throw ApiError.tooManyRequests();
     }
   });
 

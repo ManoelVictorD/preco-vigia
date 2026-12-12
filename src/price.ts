@@ -210,13 +210,19 @@ function parseAttrs(attrText: string): Record<string, string> {
 }
 
 /** Parser mínimo de HTML em árvore (suficiente para seletores de preço). */
+const MAX_HTML_CHARS = 262_144;
+const MAX_DOM_NODES = 20_000;
+
 function parseDom(html: string): DomNode {
+  if (html.length > MAX_HTML_CHARS) html = html.slice(0, MAX_HTML_CHARS);
   const root: DomNode = { tag: "#root", attrs: {}, children: [], text: "", parent: null };
   const stack: DomNode[] = [root];
-  const tagRe = /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<\/?([a-zA-Z][a-zA-Z0-9-]*)((?:\s+[^>]*?)?)\/?>/g;
+  const tagRe = /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<\/?([a-zA-Z][a-zA-Z0-9-]*)((?:\s+[^<>]*?)?)\/?>/g;
   let lastIndex = 0;
   let match: RegExpExecArray | null;
+  let nodeCount = 0;
   while ((match = tagRe.exec(html)) !== null) {
+    if (++nodeCount > MAX_DOM_NODES) break;
     const textBetween = html.slice(lastIndex, match.index);
     if (textBetween !== "") {
       const current = stack[stack.length - 1];

@@ -1,3 +1,5 @@
+import { assertPublicUrl, type DnsLookupFn } from "./ssrf.js";
+
 /**
  * Respeito a robots.txt (uso responsável — ver README).
  *
@@ -107,20 +109,33 @@ export function isPathAllowed(
 }
 
 export interface RobotsFetch {
-  (url: string, init?: { signal?: AbortSignal }): Promise<{
+  (
+    url: string,
+    init?: { signal?: AbortSignal; redirect?: "manual" },
+  ): Promise<{
     status: number;
+    headers?: { get: (name: string) => string | null };
+    body?: ReadableStream<Uint8Array> | null;
     text: () => Promise<string>;
   }>;
+}
+
+export interface RobotsCheckerOptions {
+  lookup?: DnsLookupFn;
+  dnsTimeoutMs?: number;
+  allowPrivateHosts?: boolean;
 }
 
 export class RobotsChecker {
   private cache = new Map<string, { content: string | null; fetchedAt: number }>();
   private ttlMs: number;
   private fetchImpl: RobotsFetch;
+  private options: RobotsCheckerOptions;
 
-  constructor(fetchImpl: RobotsFetch, ttlMs = 3_600_000) {
+  constructor(fetchImpl: RobotsFetch, ttlMs = 3_600_000, options: RobotsCheckerOptions = {}) {
     this.fetchImpl = fetchImpl;
     this.ttlMs = ttlMs;
+    this.options = options;
   }
 
   /** Retorna true quando o caminho pode ser buscado (ou não há robots.txt). */
@@ -132,6 +147,12 @@ export class RobotsChecker {
       content = cached.content;
     } else {
       content = await this.fetchRobots(origin);
+      if (this.cache.size > 500) {
+        for (const [k, v] of this.cache) {
+          if (Date.now() - v.fetchedAt >= this.ttlMs) this.cache.delete(k);
+        }
+        if (this.cache.size > 500) this.cache.clear();
+      }
       this.cache.set(origin, { content, fetchedAt: Date.now() });
     }
     if (content === null) return true;
@@ -144,15 +165,51 @@ export class RobotsChecker {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 5_000);
       try {
-        // O sinal de abort TEM que ir junto: sem ele o timeout de 5 s não
-        // interrompia nada e uma origem lenta travava a checagem.
-        const res = await this.fetchImpl(`${origin}/robots.txt`, {
-          signal: controller.signal,
-        });
-        if (res.status !== 200) return null;
-        const text = await res.text();
-        // Teto de 100 KB de robots.txt (A20).
-        return text.length > 100_000 ? text.slice(0, 100_000) : text;
+        // Redirect manual com revalidação SSRF por salto (B10): robots.txt
+        // que redireciona para IP interno nunca é seguido. Corpo lido em
+        // streaming com teto de 100 KB, dentro do mesmo timeout (A20).
+        let current = `${origin}/robots.txt`;
+        for (let hop = 0; hop <= 3; hop++) {
+          if (!this.options.allowPrivateHosts) {
+            await assertPublicUrl(current, this.options.lookup, this.options.dnsTimeoutMs);
+          }
+          const res = await this.fetchImpl(current, {
+            signal: controller.signal,
+            redirect: "manual",
+          });
+          if (res.status >= 300 && res.status < 400) {
+            const location = res.headers?.get("location");
+            await res.body?.cancel().catch(() => undefined);
+            if (!location || hop === 3) return null;
+            current = new URL(location, current).toString();
+            continue;
+          }
+          if (res.status !== 200) return null;
+          if (res.body) {
+            const reader = res.body.getReader();
+            const chunks: Uint8Array[] = [];
+            let total = 0;
+            for (;;) {
+              const { done, value } = await reader.read();
+              if (done) break;
+              if (value) {
+                total += value.byteLength;
+                if (total > 100_000) {
+                  await reader.cancel().catch(() => undefined);
+                  break;
+                }
+                chunks.push(value);
+              }
+            }
+            const merged = new Uint8Array(chunks.reduce((n, c) => n + c.byteLength, 0));
+            let offset = 0;
+            for (const c of chunks) { merged.set(c, offset); offset += c.byteLength; }
+            return new TextDecoder("utf-8").decode(merged);
+          }
+          const text = await res.text();
+          return text.length > 100_000 ? text.slice(0, 100_000) : text;
+        }
+        return null;
       } finally {
         clearTimeout(timeout);
       }

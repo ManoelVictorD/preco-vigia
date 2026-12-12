@@ -48,12 +48,21 @@ export interface AppConfig {
   allowPrivateHosts: boolean;
 }
 
-function parseIntEnv(env: NodeJS.ProcessEnv, name: string, fallback: number, min = 1): number {
+function parseIntEnv(
+  env: NodeJS.ProcessEnv,
+  name: string,
+  fallback: number,
+  min = 1,
+  max = 86_400_000,
+): number {
   const raw = env[name];
   if (raw === undefined || raw === "") return fallback;
-  const parsed = Number.parseInt(raw, 10);
-  if (Number.isNaN(parsed) || parsed < min) {
+  if (!/^\d+$/.test(raw.trim())) {
     throw new Error(`Variável ${name} inválida: "${raw}" (esperado inteiro >= ${min})`);
+  }
+  const parsed = Number(raw.trim());
+  if (!Number.isSafeInteger(parsed) || parsed < min || parsed > max) {
+    throw new Error(`Variável ${name} fora da faixa ${min}..${max}: "${raw}"`);
   }
   return parsed;
 }
@@ -123,25 +132,34 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   // nos boots seguintes (a chave nunca muda sozinha e nunca vai para o log).
   // Banco em memória (:memory:) não tem onde persistir — chave efêmera.
   const { apiKey, apiKeyFile } = resolveApiKey(apiKeyFromEnv, dbPath);
+  if (apiKeyFromEnv !== undefined && apiKeyFromEnv !== "" && apiKeyFromEnv.length < 16) {
+    throw new Error("PRECO_API_KEY deve ter ao menos 16 caracteres");
+  }
   const whatsappRaw = env.PRECO_WHATSAPP_NUMBER?.replace(/\D/g, "") ?? "";
+  if (whatsappRaw !== "" && (whatsappRaw.length < 10 || whatsappRaw.length > 15)) {
+    throw new Error("PRECO_WHATSAPP_NUMBER deve ter DDI+DDD+número (10 a 15 dígitos)");
+  }
   const webhookRaw = env.PRECO_WEBHOOK_URL?.trim() ?? "";
+  if (webhookRaw !== "" && !webhookRaw.startsWith("https://")) {
+    throw new Error("PRECO_WEBHOOK_URL deve ser https://");
+  }
   return {
-    port: parseIntEnv(env, "PORT", 3000),
+    port: parseIntEnv(env, "PORT", 3000, 1, 65535),
     host: env.HOST ?? "0.0.0.0",
     apiKey,
     apiKeyGenerated: apiKeyFromEnv === undefined || apiKeyFromEnv === "",
     apiKeyFile,
     dbPath,
     schedulerTickMs: parseIntEnv(env, "PRECO_SCHEDULER_TICK_MS", 15_000),
-    checkConcurrency: parseIntEnv(env, "PRECO_CHECK_CONCURRENCY", 2),
+    checkConcurrency: parseIntEnv(env, "PRECO_CHECK_CONCURRENCY", 2, 1, 50),
     fetchTimeoutMs: parseIntEnv(env, "PRECO_FETCH_TIMEOUT_MS", 15_000),
     dnsTimeoutMs: parseIntEnv(env, "PRECO_DNS_TIMEOUT_MS", 5_000),
-    maxBodyBytes: parseIntEnv(env, "PRECO_MAX_BODY_BYTES", 1_048_576),
+    maxBodyBytes: parseIntEnv(env, "PRECO_MAX_BODY_BYTES", 1_048_576, 1024, 10_485_760),
     minHostDelayMs: parseIntEnv(env, "PRECO_MIN_HOST_DELAY_MS", 30_000, 0),
     robotsCacheTtlMs: parseIntEnv(env, "PRECO_ROBOTS_CACHE_TTL_MS", 3_600_000),
     whatsappNumber: whatsappRaw === "" ? null : whatsappRaw,
     defaultWebhookUrl: webhookRaw === "" ? null : webhookRaw,
-    rateLimitMax: parseIntEnv(env, "PRECO_RATE_LIMIT_MAX", 120),
+    rateLimitMax: parseIntEnv(env, "PRECO_RATE_LIMIT_MAX", 120, 1, 100_000),
     rateLimitWindowMs: parseIntEnv(env, "PRECO_RATE_LIMIT_WINDOW_MS", 60_000),
     seedDemo: parseBoolEnv(env, "PRECO_SEED_DEMO", false),
     allowPrivateHosts: parseBoolEnv(env, "PRECO_ALLOW_PRIVATE_HOSTS", false),

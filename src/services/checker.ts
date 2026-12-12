@@ -70,7 +70,13 @@ export class Checker {
     this.db = options.db;
     this.config = options.config;
     this.fetchImpl = options.fetchImpl ?? fetch;
-    this.robots = options.robots ?? new RobotsChecker(this.fetchImpl, options.config.robotsCacheTtlMs);
+    this.robots =
+      options.robots ??
+      new RobotsChecker(this.fetchImpl, options.config.robotsCacheTtlMs, {
+        lookup: options.lookup,
+        dnsTimeoutMs: options.config.dnsTimeoutMs,
+        allowPrivateHosts: options.config.allowPrivateHosts,
+      });
     this.lookup = options.lookup;
     this.now = options.now ?? Date.now;
   }
@@ -79,6 +85,13 @@ export class Checker {
   private async throttleHost(origin: string): Promise<void> {
     const delay = this.config.minHostDelayMs;
     if (delay <= 0) return;
+    if (this.lastHostFetch.size > 500) {
+      const cutoff = this.now() - Math.max(delay, 60_000);
+      for (const [k, v] of this.lastHostFetch) {
+        if (v < cutoff) this.lastHostFetch.delete(k);
+      }
+      if (this.lastHostFetch.size > 500) this.lastHostFetch.clear();
+    }
     const last = this.lastHostFetch.get(origin);
     const now = this.now();
     if (last !== undefined && now - last < delay) {
@@ -325,17 +338,35 @@ export class Checker {
         checked_at: new Date(now).toISOString(),
       };
       try {
-        await assertPublicUrl(webhookUrl, this.lookup, this.config.dnsTimeoutMs);
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 10_000);
         try {
-          const res = await this.fetchImpl(webhookUrl, {
-            method: "POST",
-            headers: { "content-type": "application/json", "user-agent": `${USER_AGENT}/1.0` },
-            body: JSON.stringify(payload),
-            signal: controller.signal,
-          });
-          await res.text().catch(() => undefined);
+          // Redirect manual revalidado por salto (B10): webhook que
+          // redireciona para IP interno/metadata nunca é seguido.
+          let currentUrl = webhookUrl;
+          let res: Response | null = null;
+          for (let hop = 0; hop <= 3; hop++) {
+            if (!this.config.allowPrivateHosts) {
+              await assertPublicUrl(currentUrl, this.lookup, this.config.dnsTimeoutMs);
+            }
+            res = await this.fetchImpl(currentUrl, {
+              method: "POST",
+              headers: { "content-type": "application/json", "user-agent": `${USER_AGENT}/1.0` },
+              body: JSON.stringify(payload),
+              signal: controller.signal,
+              redirect: "manual",
+            });
+            if (res.status >= 300 && res.status < 400) {
+              const location = res.headers.get("location");
+              await res.body?.cancel().catch(() => undefined);
+              if (!location || hop === 3) break;
+              currentUrl = new URL(location, currentUrl).toString();
+              continue;
+            }
+            break;
+          }
+          if (res === null) throw new Error("webhook sem resposta");
+          await res.body?.cancel().catch(() => undefined);
           const delivered = res.status >= 200 && res.status < 300;
           const alert = this.db.insertAlert({
             productId: product.id,
