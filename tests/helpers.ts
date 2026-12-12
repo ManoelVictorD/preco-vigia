@@ -6,7 +6,7 @@ import { buildApp, type BuiltApp } from "../src/server.js";
 /** Config de teste: sem atraso por host, com número de WhatsApp fictício. */
 export function testConfig(overrides: Record<string, string> = {}): AppConfig {
   return loadConfig({
-    PRECO_API_KEY: "chave-de-teste",
+    PRECO_API_KEY: "chave-de-teste-1234567890",
     PRECO_MIN_HOST_DELAY_MS: "0",
     PRECO_FETCH_TIMEOUT_MS: "5000",
     PRECO_WHATSAPP_NUMBER: "5511999999999",
@@ -66,4 +66,4 @@ export function buildTestChecker(
   return new Checker({ db, config, fetchImpl: createMockFetch(pages), lookup: fakeLookup });
 }
 
-export const AUTH = { "x-api-key": "chave-de-teste" };
+export const AUTH = { "x-api-key": "chave-de-teste-1234567890" };
