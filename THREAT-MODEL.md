@@ -187,7 +187,7 @@ nos logs e corrigidas nesta mesma passada:
 
 ## Canary token (A49)
 
-- **Status: PLANTADA 11/12/2026.** URL: http://canarytokens.com/feedback/static/jdlrk7d23m8en1822kxn020l3/index.html — alerta para victorduarterabelo@gmail.com (tipo URL, nunca credencial).
+- **Status: PLANTADA 11/12/2026.** URL: https://canarytokens.com/feedback/static/jdlrk7d23m8en1822kxn020l3/index.html — alerta para victorduarterabelo@gmail.com (tipo URL, nunca credencial).
 - **Como foi plantada:** token do tipo URL gerado em canarytokens.org em 11/12/2026, com o memo `preco-vigia-readme`; URL colada no README (seção Segurança) e registrada aqui.
 - **Gatilho de revisita:** se o alerta não chegar num teste de disparo, revisar o token no canarytokens.org.
 - **NUNCA plantar canary do tipo credencial** (chave falsa): ela tripularia o A1 (Gitleaks) e enfraqueceria a detecção de segredos reais.
