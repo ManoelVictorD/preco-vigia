@@ -2,6 +2,11 @@ version: 2
 updates:
   - package-ecosystem: npm
     directory: /
+    # TypeScript major quebra o peer do typescript-eslint (<6.1):
+    # atualizar o conjunto junto (dynamic failure 13/12/2026).
+    ignore:
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
     schedule:
       interval: weekly
     # Cooldown de 7 dias (zizmor: dependabot-cooldown): so propoe a versao
