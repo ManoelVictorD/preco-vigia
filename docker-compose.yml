@@ -9,6 +9,9 @@ services:
     environment:
       # Fixe a chave aqui (ou num .env) para não mudar a cada boot.
       # PRECO_API_KEY: troque-por-uma-chave-secreta
+      # Dentro do container escuta em todas as interfaces; a porta publicada
+      # acima continua só em 127.0.0.1 do host.
+      HOST: "0.0.0.0"
       PRECO_DB_PATH: /app/data/preco-vigia.db
       PRECO_SEED_DEMO: "true"
       # Número de WhatsApp (só dígitos, com DDI) para o link wa.me dos alertas.

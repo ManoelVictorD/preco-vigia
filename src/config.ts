@@ -145,7 +145,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   }
   return {
     port: parseIntEnv(env, "PORT", 3000, 1, 65535),
-    host: env.HOST ?? "0.0.0.0",
+    host: env.HOST ?? "127.0.0.1", // padrão loopback (A55): expor exige HOST explícito + proxy TLS
     apiKey,
     apiKeyGenerated: apiKeyFromEnv === undefined || apiKeyFromEnv === "",
     apiKeyFile,

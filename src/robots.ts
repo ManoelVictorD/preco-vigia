@@ -1,4 +1,5 @@
-import { assertPublicUrl, type DnsLookupFn } from "./ssrf.js";
+import { pinnedFetch } from "./pinned-fetch.js";
+import { resolvePublicUrl, type DnsLookupFn } from "./ssrf.js";
 
 /**
  * Respeito a robots.txt (uso responsável — ver README).
@@ -129,10 +130,14 @@ export interface RobotsCheckerOptions {
 export class RobotsChecker {
   private cache = new Map<string, { content: string | null; fetchedAt: number }>();
   private ttlMs: number;
-  private fetchImpl: RobotsFetch;
+  private fetchImpl: RobotsFetch | undefined;
   private options: RobotsCheckerOptions;
 
-  constructor(fetchImpl: RobotsFetch, ttlMs = 3_600_000, options: RobotsCheckerOptions = {}) {
+  constructor(
+    fetchImpl: RobotsFetch | undefined,
+    ttlMs = 3_600_000,
+    options: RobotsCheckerOptions = {},
+  ) {
     this.fetchImpl = fetchImpl;
     this.ttlMs = ttlMs;
     this.options = options;
@@ -170,13 +175,19 @@ export class RobotsChecker {
         // streaming com teto de 100 KB, dentro do mesmo timeout (A20).
         let current = `${origin}/robots.txt`;
         for (let hop = 0; hop <= 3; hop++) {
-          if (!this.options.allowPrivateHosts) {
-            await assertPublicUrl(current, this.options.lookup, this.options.dnsTimeoutMs);
-          }
-          const res = await this.fetchImpl(current, {
-            signal: controller.signal,
-            redirect: "manual",
-          });
+          // Resolve uma vez e pina a conexão nos IPs validados (anti-rebinding).
+          const resolved = this.options.allowPrivateHosts
+            ? null
+            : await resolvePublicUrl(current, this.options.lookup, this.options.dnsTimeoutMs);
+          const res =
+            this.fetchImpl !== undefined
+              ? await this.fetchImpl(current, {
+                  signal: controller.signal,
+                  redirect: "manual",
+                })
+              : resolved !== null
+                ? await pinnedFetch(resolved, { signal: controller.signal })
+                : await fetch(current, { signal: controller.signal, redirect: "manual" });
           if (res.status >= 300 && res.status < 400) {
             const location = res.headers?.get("location");
             await res.body?.cancel().catch(() => undefined);

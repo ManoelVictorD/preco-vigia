@@ -1,4 +1,5 @@
-import { assertPublicUrl, SsrfBlockedError, type DnsLookupFn } from "./ssrf.js";
+import { pinnedFetch } from "./pinned-fetch.js";
+import { resolvePublicUrl, SsrfBlockedError, type DnsLookupFn } from "./ssrf.js";
 import { USER_AGENT_STRING } from "./robots.js";
 
 /**
@@ -35,13 +36,17 @@ export async function safeFetch(
   const timeoutMs = options.timeoutMs ?? 15_000;
   const maxBytes = options.maxBytes ?? 1_048_576;
   const maxRedirects = options.maxRedirects ?? MAX_REDIRECTS_DEFAULT;
-  const fetchImpl = options.fetchImpl ?? fetch;
+  // Sem fetchImpl injetado (produção), o transporte é o pinado: a conexão
+  // só usa os IPs validados na resolução única (anti-rebinding). O
+  // fetchImpl é costura de teste — mesmo nele, a validação SSRF roda antes.
+  const fetchImpl = options.fetchImpl;
   const allowPrivate = options.allowPrivateHosts === true;
 
   let current = rawUrl;
   let redirects = 0;
   for (;;) {
     let url: URL;
+    let addresses: { address: string; family: number }[] | null = null;
     if (allowPrivate) {
       try {
         url = new URL(current);
@@ -52,23 +57,38 @@ export async function safeFetch(
         throw new SsrfBlockedError("só HTTP e HTTPS são permitidos");
       }
     } else {
-      url = await assertPublicUrl(current, options.lookup, options.dnsTimeoutMs);
+      // Resolve uma vez e pina: checagem e conexão usam os mesmos IPs.
+      const resolved = await resolvePublicUrl(current, options.lookup, options.dnsTimeoutMs);
+      url = resolved.url;
+      addresses = resolved.addresses;
     }
 
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), timeoutMs);
     let res: Response;
     try {
-      res = await fetchImpl(url.toString(), {
-        method: "GET",
-        redirect: "manual",
-        signal: controller.signal,
-        headers: {
-          "user-agent": USER_AGENT_STRING,
-          accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-          "accept-language": "pt-BR,pt;q=0.9",
-        },
-      });
+      const headers = {
+        "user-agent": USER_AGENT_STRING,
+        accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "accept-language": "pt-BR,pt;q=0.9",
+      };
+      res =
+        fetchImpl !== undefined
+          ? await fetchImpl(url.toString(), {
+              method: "GET",
+              redirect: "manual",
+              signal: controller.signal,
+              headers,
+            })
+          : addresses !== null
+            ? await pinnedFetch({ url, addresses }, { method: "GET", signal: controller.signal, headers })
+            : // allowPrivateHosts (só teste local): sem pinning, fetch global.
+              await fetch(url.toString(), {
+                method: "GET",
+                redirect: "manual",
+                signal: controller.signal,
+                headers,
+              });
     } catch (error) {
       clearTimeout(timeout);
       if (error instanceof Error && error.name === "AbortError") {

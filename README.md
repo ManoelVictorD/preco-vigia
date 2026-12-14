@@ -40,7 +40,7 @@ Variáveis de ambiente:
 |---|---|---|
 | `PRECO_API_KEY` | gerada no 1º boot e salva em `<pasta-do-banco>/.api-key` (0600) | Chave de API (`X-Api-Key`). Fixe em produção. |
 | `PRECO_DB_PATH` | `./data/preco-vigia.db` | Caminho do SQLite. |
-| `PORT` / `HOST` | `3000` / `0.0.0.0` | Porta e host do servidor. |
+| `PORT` / `HOST` | `3000` / `127.0.0.1` | Porta e host do servidor. |
 | `PRECO_WHATSAPP_NUMBER` | — | Número (só dígitos, com DDI) para o link wa.me dos alertas. |
 | `PRECO_WEBHOOK_URL` | — | Webhook padrão dos alertas (quando o produto não tem um próprio). |
 | `PRECO_FETCH_TIMEOUT_MS` | `15000` | Timeout da busca da página. |
@@ -149,3 +149,6 @@ npm run dev       # tsx watch src/server.ts
 ## Licença
 
 MIT — ver [`LICENSE`](LICENSE).
+
+
+Matriz de camadas de testes (baseline A65): [docs/MATRIZ-TESTES.md](docs/MATRIZ-TESTES.md).

@@ -3,7 +3,8 @@ import type { AlertKind, AlertRow, CheckStatus, PrecoDb, ProductRow } from "../d
 import { safeFetch } from "../fetcher.js";
 import { extractPriceFromHtml, formatBrl } from "../price.js";
 import { RobotsChecker, USER_AGENT } from "../robots.js";
-import { assertPublicUrl, SsrfBlockedError, type DnsLookupFn } from "../ssrf.js";
+import { pinnedFetch } from "../pinned-fetch.js";
+import { assertPublicUrl, resolvePublicUrl, SsrfBlockedError, type DnsLookupFn } from "../ssrf.js";
 
 /**
  * Checador — o coração do vigia.
@@ -60,7 +61,7 @@ export function buildWaLink(whatsappNumber: string, message: string): string {
 export class Checker {
   private db: PrecoDb;
   private config: AppConfig;
-  private fetchImpl: typeof fetch;
+  private fetchImpl: typeof fetch | undefined;
   private robots: RobotsChecker;
   private lookup?: DnsLookupFn;
   private now: () => number;
@@ -69,7 +70,7 @@ export class Checker {
   constructor(options: CheckerOptions) {
     this.db = options.db;
     this.config = options.config;
-    this.fetchImpl = options.fetchImpl ?? fetch;
+    this.fetchImpl = options.fetchImpl;
     this.robots =
       options.robots ??
       new RobotsChecker(this.fetchImpl, options.config.robotsCacheTtlMs, {
@@ -346,16 +347,43 @@ export class Checker {
           let currentUrl = webhookUrl;
           let res: Response | null = null;
           for (let hop = 0; hop <= 3; hop++) {
-            if (!this.config.allowPrivateHosts) {
-              await assertPublicUrl(currentUrl, this.lookup, this.config.dnsTimeoutMs);
+            // HTTPS em TODOS os saltos (catálogo 6/30): redirect https->http
+            // nunca recebe o POST (payload leva wa_link com o número).
+            if (new URL(currentUrl).protocol !== "https:") {
+              throw new SsrfBlockedError("webhook só aceita https, inclusive em redirect");
             }
-            res = await this.fetchImpl(currentUrl, {
-              method: "POST",
-              headers: { "content-type": "application/json", "user-agent": `${USER_AGENT}/1.0` },
-              body: JSON.stringify(payload),
-              signal: controller.signal,
-              redirect: "manual",
-            });
+            // Resolve uma vez e pina a conexão nos IPs validados.
+            const resolved = this.config.allowPrivateHosts
+              ? null
+              : await resolvePublicUrl(currentUrl, this.lookup, this.config.dnsTimeoutMs);
+            const headers = {
+              "content-type": "application/json",
+              "user-agent": `${USER_AGENT}/1.0`,
+            };
+            const body = JSON.stringify(payload);
+            res =
+              this.fetchImpl !== undefined
+                ? await this.fetchImpl(currentUrl, {
+                    method: "POST",
+                    headers,
+                    body,
+                    signal: controller.signal,
+                    redirect: "manual",
+                  })
+                : resolved !== null
+                  ? await pinnedFetch(resolved, {
+                      method: "POST",
+                      headers,
+                      body,
+                      signal: controller.signal,
+                    })
+                  : await fetch(currentUrl, {
+                      method: "POST",
+                      headers,
+                      body,
+                      signal: controller.signal,
+                      redirect: "manual",
+                    });
             if (res.status >= 300 && res.status < 400) {
               const location = res.headers.get("location");
               await res.body?.cancel().catch(() => undefined);

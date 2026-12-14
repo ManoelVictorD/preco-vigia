@@ -43,6 +43,42 @@ jobs:
       - run: npm test
       - run: npm run build
 
+  console-panel:
+    name: Console do painel silencioso (A39)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15 # CG-010: todo job tem timeout
+    needs: lint-test
+    steps:
+      # Só uses já presentes no actions.lock (checkout/setup-node).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24.24.0
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Subir o servidor e conferir o console do painel (CDP)
+        env:
+          PRECO_API_KEY: chave-console-check-ci-123456
+          PRECO_CONSOLE_API_KEY: chave-console-check-ci-123456
+          HOST: 127.0.0.1
+          PORT: "3100"
+          PRECO_DB_PATH: /tmp/preco-vigia-console.db
+          PRECO_SEED_DEMO: "true"
+          PRECO_SCHEDULER_TICK_MS: "3600000"
+        run: |
+          node dist/server.js &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID' EXIT
+          for i in $(seq 1 50); do
+            if curl -fsS http://127.0.0.1:3100/v1/health >/dev/null; then break; fi
+            sleep 0.2
+          done
+          curl -fsS http://127.0.0.1:3100/v1/health
+          CHROME_PATH="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"             node scripts/console-check.mjs http://127.0.0.1:3100/panel/
+
   audit:
     name: npm audit (HIGH/CRITICAL bloqueia)
     runs-on: ubuntu-latest

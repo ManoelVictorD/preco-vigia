@@ -32,9 +32,9 @@
     "start": "node dist/server.js",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "console-check": "node scripts/console-check.mjs"
   },
   "type": "module",
   "version": "1.0.0"
 }
-

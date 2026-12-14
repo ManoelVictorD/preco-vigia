@@ -172,7 +172,7 @@ export function buildApp(options: BuildAppOptions = {}): BuiltApp {
     ? () => true
     : createRateLimiter(config.rateLimitMax, config.rateLimitWindowMs);
   app.addHook("onRequest", async (request, reply) => {
-    if (!request.url.startsWith("/v1/")) return;
+    if (!request.url.startsWith("/v1/") && request.url !== "/openapi.json") return;
     if (request.url === "/v1/health" || request.url.startsWith("/v1/health?")) return;
     const key = request.ip;
     if (!allowRequest(key)) {
@@ -181,9 +181,9 @@ export function buildApp(options: BuildAppOptions = {}): BuiltApp {
     }
   });
 
-  // ---- autenticação: X-Api-Key em tudo sob /v1 (exceto /health) --------------
+  // ---- autenticação: X-Api-Key em /v1 (exceto /health) e /openapi.json -------
   app.addHook("onRequest", async (request, _reply) => {
-    if (!request.url.startsWith("/v1/")) return;
+    if (!request.url.startsWith("/v1/") && request.url !== "/openapi.json") return;
     if (request.url === "/v1/health" || request.url.startsWith("/v1/health?")) return;
     const apiKey = request.headers["x-api-key"];
     if (typeof apiKey !== "string" || !keysEqual(apiKey, config.apiKey)) {

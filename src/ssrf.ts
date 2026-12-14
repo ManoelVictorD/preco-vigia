@@ -12,10 +12,11 @@ import { isIP } from "node:net";
  * bloqueia formas numéricas de IP (decimal `2130706433`, hexadecimal
  * `0x7f000001`, octal `0177.0.0.1`) que contornariam uma checagem ingênua.
  *
- * Limitação conhecida (registrada no THREAT-MODEL): TOCTOU de DNS — o IP é
- * resolvido antes do fetch; um DNS que muda a resposta entre a checagem e a
- * conexão poderia desviar o destino. Mitigação: o fetch revalida cada
- * redirect e o risco residual é aceito para a v1 (sem proxy de egresso).
+ * DNS pinning (auditoria 14/12/2026, catálogo 6): a resolução acontece UMA
+ * vez em `resolvePublicUrl` e a conexão usa `createPinnedLookup`, que só
+ * devolve os IPs já validados por `isPublicIp` — um DNS com TTL 0 que muda
+ * a resposta entre checagem e conexão (rebinding/TOCTOU) não desvia o
+ * destino. Host/SNI continuam sendo o hostname original (ver pinned-fetch).
  */
 
 export type DnsLookupFn = (
@@ -273,15 +274,62 @@ async function lookupWithTimeout(
   }
 }
 
+export interface ResolvedPublicUrl {
+  url: URL;
+  /** IPs validados por isPublicIp — são os ÚNICOS que a conexão pode usar. */
+  addresses: { address: string; family: number }[];
+}
+
 /**
- * Valida a URL de destino. Lança SsrfBlockedError se o destino não for
- * público. Retorna a URL normalizada.
+ * Callback de lookup no formato do node:dns/net que SÓ devolve os endereços
+ * já validados (pinning). Se o hostname pedido não for o validado, ou se
+ * algum endereço deixou de ser público, falha fechado — nunca re-resolve.
  */
-export async function assertPublicUrl(
+export function createPinnedLookup(
+  expectedHostname: string,
+  addresses: { address: string; family: number }[],
+): (
+  hostname: string,
+  options: { all?: boolean; family?: number } | ((...args: never[]) => void),
+  callback?: (...args: never[]) => void,
+) => void {
+  const valid = addresses.filter((a) => isPublicIp(a.address) && isIP(a.address) === a.family);
+  return (hostname, options, callback) => {
+    const cb = (typeof options === "function" ? options : callback) as
+      | ((err: NodeJS.ErrnoException | null, address?: unknown, family?: number) => void)
+      | undefined;
+    const opts = typeof options === "function" ? {} : options;
+    if (cb === undefined) return;
+    const fail = (msg: string): void => {
+      const err = new Error(msg) as NodeJS.ErrnoException;
+      err.code = "ENOTFOUND";
+      cb(err);
+    };
+    if (hostname.replace(/^\[|\]$/g, "").toLowerCase() !== expectedHostname.toLowerCase()) {
+      fail(`lookup pinado recusou hostname não validado: ${hostname}`);
+      return;
+    }
+    const wanted = opts.family !== undefined && opts.family !== 0
+      ? valid.filter((a) => a.family === opts.family)
+      : valid;
+    if (wanted.length === 0) {
+      fail(`sem endereço público validado para ${hostname}`);
+      return;
+    }
+    if (opts.all) cb(null, wanted.map((a) => ({ ...a })));
+    else cb(null, wanted[0].address, wanted[0].family);
+  };
+}
+
+/**
+ * Valida a URL e resolve o DNS uma única vez, devolvendo os IPs validados
+ * para a conexão pinada. Lança SsrfBlockedError se o destino não for público.
+ */
+export async function resolvePublicUrl(
   rawUrl: string,
   lookup: DnsLookupFn = defaultLookup,
   dnsTimeoutMs = 5000,
-): Promise<URL> {
+): Promise<ResolvedPublicUrl> {
   let url: URL;
   try {
     url = new URL(rawUrl);
@@ -303,13 +351,13 @@ export async function assertPublicUrl(
     if (!isPublicIp(numericIp)) {
       throw new SsrfBlockedError(`IP ${hostname} não é público`);
     }
-    return url;
+    return { url, addresses: [{ address: numericIp, family: 4 }] };
   }
   if (isIP(hostname) !== 0) {
     if (!isPublicIp(hostname)) {
       throw new SsrfBlockedError(`IP ${hostname} não é público`);
     }
-    return url;
+    return { url, addresses: [{ address: hostname, family: isIP(hostname) }] };
   }
   let addresses: { address: string; family: number }[];
   try {
@@ -331,5 +379,14 @@ export async function assertPublicUrl(
       throw new SsrfBlockedError(`hostname resolve para IP não público (${address})`);
     }
   }
-  return url;
+  return { url, addresses };
+}
+
+/** Compat: valida e devolve só a URL (a conexão deve usar resolvePublicUrl). */
+export async function assertPublicUrl(
+  rawUrl: string,
+  lookup: DnsLookupFn = defaultLookup,
+  dnsTimeoutMs = 5000,
+): Promise<URL> {
+  return (await resolvePublicUrl(rawUrl, lookup, dnsTimeoutMs)).url;
 }
