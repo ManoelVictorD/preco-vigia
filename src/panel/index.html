@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Painel do preco-vigia — monitore preços de concorrentes, acompanhe o histórico e receba alertas quando o preço cair.">
   <title>preco-vigia — Painel do Vigia</title>
+  <!-- Favicon inline (data URI, permitido pelo img-src da CSP): sem ele o
+       navegador pede /favicon.ico, leva 404 e suja o console (A39). -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='24' r='21' fill='none' stroke='%23F43F5E' stroke-width='3'/%3E%3Ccircle cx='24' cy='24' r='6' fill='%23F43F5E'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/panel/styles.css">
 </head>
 <body>
@@ -23,11 +26,14 @@
       </div>
     </div>
     <div class="topbar-right">
-      <div class="key-box">
+      <!-- Form de verdade: campo type=password fora de <form> gera a
+           mensagem "Password field is not contained in a form" no console
+           (A39). O submit é interceptado no app.js (sem reload). -->
+      <form id="key-form" class="key-box">
         <label for="api-key">Chave de API</label>
-        <input id="api-key" type="password" placeholder="PRECO_API_KEY" autocomplete="off" spellcheck="false">
-        <button id="key-save" type="button">Conectar</button>
-      </div>
+        <input id="api-key" name="api-key" type="password" placeholder="PRECO_API_KEY" autocomplete="off" spellcheck="false">
+        <button id="key-save" type="submit">Conectar</button>
+      </form>
       <div class="live" id="live-indicator" aria-live="polite">
         <span class="live-dot" id="live-dot"></span>
         <span id="live-text">desconectado</span>

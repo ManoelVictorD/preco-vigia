@@ -13,6 +13,11 @@ import { spawn, execSync } from "node:child_process";
 const url = process.argv[2] || "http://127.0.0.1:3100/panel/";
 const apiKey = process.env.PRECO_CONSOLE_API_KEY || "";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// Log injection (CodeQL js/log-injection): nada vindo de argv/página vai
+// ao log com quebra de linha ou caractere de controle — sem isso, uma URL
+// ou mensagem de console forjada poderia falsificar linhas do log do CI.
+const cleanForLog = (v) =>
+  String(v ?? "").replace(/[\r\n]/g, " ").replace(/[\u0000-\u001f\u007f-\u009f]/g, " ");
 
 if (!apiKey) {
   console.error("FALHOU: defina PRECO_CONSOLE_API_KEY com a chave de teste do servidor local.");
@@ -40,6 +45,7 @@ try {
   let wsUrl = null;
   for (let i = 0; i < 150 && !wsUrl; i += 1) {
     try {
+      // nosemgrep: typescript.react.security.react-insecure-request.react-insecure-request -- endpoint CDP do Chrome local lançado por este script: loopback fixo 127.0.0.1, porta fixa, sem dado sensível; http é o único transporte do /json/list local (não é request de app)
       const r = await fetch(`http://127.0.0.1:${port}/json/list`);
       const j = await r.json();
       wsUrl = j[0]?.webSocketDebuggerUrl || null;
@@ -113,9 +119,9 @@ try {
   const state = await evaluate(
     "location.href + ' | ' + document.readyState + ' | ' + document.title",
   );
-  console.log(`console-check: ${state}`);
+  console.log(`console-check: ${cleanForLog(state)}`);
   console.log(`console-check: ${msgs.length} mensagem(ns) no console`);
-  for (const m of msgs) console.log(`  ${m.slice(0, 300)}`);
+  for (const m of msgs) console.log(`  ${cleanForLog(m.slice(0, 300))}`);
   ws.close();
   if (!String(state).startsWith(url) || msgs.length > 0) process.exit(1);
   console.log("OK: console totalmente silencioso — 0 mensagens (login, listagem e cadastro exercitados).");

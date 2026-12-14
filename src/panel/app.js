@@ -363,12 +363,12 @@
     }
   }
 
-  $("key-save").addEventListener("click", function () {
+  // Submit do form da chave (clique em Conectar ou Enter no campo):
+  // preventDefault = sem reload; a chave continua só em memória.
+  $("key-form").addEventListener("submit", function (ev) {
+    ev.preventDefault();
     apiKey = $("api-key").value.trim();
     connect();
-  });
-  $("api-key").addEventListener("keydown", function (ev) {
-    if (ev.key === "Enter") $("key-save").click();
   });
 
   $("add-form").addEventListener("submit", async function (ev) {
