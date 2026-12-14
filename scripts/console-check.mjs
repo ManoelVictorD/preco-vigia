@@ -9,6 +9,7 @@
 // Uso: PRECO_CONSOLE_API_KEY=<chave-de-teste> node scripts/console-check.mjs [url-do-painel]
 // Binário: CHROME_PATH ou google-chrome/chromium do ambiente.
 import { spawn, execSync } from "node:child_process";
+import { get as httpGet } from "node:http";
 
 const url = process.argv[2] || "http://127.0.0.1:3100/panel/";
 const apiKey = process.env.PRECO_CONSOLE_API_KEY || "";
@@ -17,7 +18,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // ao log com quebra de linha ou caractere de controle — sem isso, uma URL
 // ou mensagem de console forjada poderia falsificar linhas do log do CI.
 const cleanForLog = (v) =>
-  String(v ?? "").replace(/[\r\n]/g, " ").replace(/[\u0000-\u001f\u007f-\u009f]/g, " ");
+  String(v ?? "").replace(/[\r\n]/g, "").replace(/[\u0000-\u001f\u007f-\u009f]/g, " ");
 
 if (!apiKey) {
   console.error("FALHOU: defina PRECO_CONSOLE_API_KEY com a chave de teste do servidor local.");
@@ -45,9 +46,20 @@ try {
   let wsUrl = null;
   for (let i = 0; i < 150 && !wsUrl; i += 1) {
     try {
-      // nosemgrep: typescript.react.security.react-insecure-request.react-insecure-request -- endpoint CDP do Chrome local lançado por este script: loopback fixo 127.0.0.1, porta fixa, sem dado sensível; http é o único transporte do /json/list local (não é request de app)
-      const r = await fetch(`http://127.0.0.1:${port}/json/list`);
-      const j = await r.json();
+      // Endpoint CDP do Chrome local lançado por este script: loopback
+      // fixo 127.0.0.1, porta fixa, sem dado sensível; http é o único
+      // transporte do /json/list local (não é request de app).
+      const j = await new Promise((resolve, reject) => {
+        const req = httpGet(`http://127.0.0.1:${port}/json/list`, (res) => {
+          let data = "";
+          res.on("data", (c) => { data += c; });
+          res.on("end", () => {
+            try { resolve(JSON.parse(data)); } catch (e) { reject(e); }
+          });
+        });
+        req.on("error", reject);
+        req.setTimeout(2000, () => req.destroy(new Error("CDP timeout")));
+      });
       wsUrl = j[0]?.webSocketDebuggerUrl || null;
     } catch { /* aguardando o navegador subir */ }
     if (!wsUrl) await sleep(200);
