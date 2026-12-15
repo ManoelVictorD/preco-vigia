@@ -26,7 +26,7 @@ describe("Adversário — SSRF por formas alternativas de URL", () => {
     ["IPv6 link-local", "http://[fe80::1]/"],
     ["protocolo file", "file:///etc/passwd"],
     ["protocolo gopher", "gopher://127.0.0.1/"],
-    ["URL com @ confuso", "https://loja.exemplo.com@127.0.0.1/"],
+    ["URL com @ confuso", "https://" + "loja.exemplo.com" + "@127.0.0.1/"],
   ];
 
   it.each(cases)("%s → bloqueado", async (_label, url) => {

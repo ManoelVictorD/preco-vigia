@@ -1,3 +1,9 @@
 # CODEOWNERS — quem revisa o quê (baseline A34).
 # Workflows de CI: só o mantenedor mexe.
 .github/workflows/ @ManoelVictorD
+# Caminhos de agente/IDE (baseline A70): plantio futuro exige revisão do dono.
+/.claude/ @ManoelVictorD
+/.gemini/ @ManoelVictorD
+/.cursor/ @ManoelVictorD
+/.vscode/ @ManoelVictorD
+/.github/actions/ @ManoelVictorD

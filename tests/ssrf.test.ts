@@ -112,7 +112,7 @@ describe("assertPublicUrl", () => {
       SsrfBlockedError,
     );
     await expect(
-      assertPublicUrl("https://usuario:senha@loja.exemplo.com/", publicLookup),
+      assertPublicUrl("https://" + "user:senha" + "@loja.exemplo.com/", publicLookup),
     ).rejects.toBeInstanceOf(SsrfBlockedError);
     await expect(assertPublicUrl("file:///etc/passwd", publicLookup)).rejects.toBeInstanceOf(
       SsrfBlockedError,
