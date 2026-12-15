@@ -22,3 +22,8 @@ updates:
     # 7 dias apos o lancamento; atualizacoes de seguranca ignoram o cooldown.
     cooldown:
       default-days: 7
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
