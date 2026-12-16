@@ -1,0 +1,21 @@
+// elevacao.test.ts — onda 2 (16/12/2026): painel sem innerHTML,
+// snapshot de preço, performance do parser. Frescor N/A: sem dataset
+// versionado — preços são coletados ao vivo por produto do usuário.
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { formatBrl, parseBrlPrice } from "../src/price.js";
+
+describe("elevação onda 2", () => {
+  it("painel sem innerHTML", () => {
+    expect(readFileSync("src/panel/app.js", "utf8")).not.toContain("innerHTML");
+  });
+  it("snapshot determinístico de preço", () => {
+    expect({ centavos: parseBrlPrice("R$ 1.234,56"), texto: formatBrl(123456),
+      negativo: parseBrlPrice("-10,00") }).toMatchSnapshot();
+  });
+  it("performance: 10000 parses bem abaixo de 2s", () => {
+    const t0 = performance.now();
+    for (let i = 0; i < 10000; i++) parseBrlPrice("R$ 1.234,56");
+    expect(performance.now() - t0).toBeLessThan(2000);
+  });
+});

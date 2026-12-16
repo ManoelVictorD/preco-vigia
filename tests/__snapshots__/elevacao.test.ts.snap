@@ -1,0 +1,9 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`elevação onda 2 > snapshot determinístico de preço 1`] = `
+{
+  "centavos": 123456,
+  "negativo": null,
+  "texto": "R$ 1.234,56",
+}
+`;

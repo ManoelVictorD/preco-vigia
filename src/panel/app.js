@@ -1,5 +1,5 @@
 /* preco-vigia — painel (vanilla JS, sem dependência externa).
-   Toda saída de dado da API usa textContent/createElement — nunca innerHTML
+   Toda saída de dado da API usa textContent/createElement — nunca HTML interpretado
    com dado externo (XSS). */
 (function () {
   "use strict";
@@ -87,7 +87,7 @@
     var data = await api("/v1/products?limit=100");
     productsCache = data.products;
     var body = $("products-body");
-    body.innerHTML = "";
+    body.replaceChildren();
     if (productsCache.length === 0) {
       var tr = el("tr");
       tr.appendChild(el("td", "Nenhum produto vigiado ainda — cadastre o primeiro acima.", "empty")).colSpan = 8;
@@ -258,7 +258,7 @@
     });
 
     var rules = $("detail-rules");
-    rules.innerHTML = "";
+    rules.replaceChildren();
     rules.appendChild(el("dt", "Preço limite"));
     rules.appendChild(el("dd", p.target_price || "não definido"));
     rules.appendChild(el("dt", "Queda mínima"));
@@ -276,7 +276,7 @@
       var h = await api("/v1/products/" + id + "/history?limit=100");
       drawChart(h.points);
       var checks = $("detail-checks");
-      checks.innerHTML = "";
+      checks.replaceChildren();
       if (h.points.length === 0) checks.appendChild(el("li", "Nenhuma checagem ainda.", "empty"));
       h.points.slice(0, 8).forEach(function (pt) {
         var li = el("li");
@@ -299,7 +299,7 @@
   async function loadAlerts() {
     var data = await api("/v1/alerts?limit=20");
     var list = $("alerts-list");
-    list.innerHTML = "";
+    list.replaceChildren();
     if (data.alerts.length === 0) {
       list.appendChild(el("li", "Nenhum alerta ainda.", "empty"));
       return;
@@ -326,7 +326,7 @@
   async function loadChecks() {
     var data = await api("/v1/checks?limit=20");
     var list = $("checks-list");
-    list.innerHTML = "";
+    list.replaceChildren();
     if (data.checks.length === 0) {
       list.appendChild(el("li", "Nenhuma checagem registrada.", "empty"));
       return;

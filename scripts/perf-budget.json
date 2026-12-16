@@ -1,0 +1,7 @@
+{
+  "paths": [
+    "src/panel"
+  ],
+  "maxBytes": 41000,
+  "nota": "medido na elevação onda 2 (16/12/2026) + margem ~20%; estouro falha o CI"
+}

@@ -176,7 +176,10 @@ export class RobotsChecker {
         let current = `${origin}/robots.txt`;
         for (let hop = 0; hop <= 3; hop++) {
           // Resolve uma vez e pina a conexão nos IPs validados (anti-rebinding).
-          const resolved = this.options.allowPrivateHosts
+          // Com fetchImpl injetado (costura de teste) não há conexão
+          // real para pinar: resolver DNS aqui tornava o teste
+          // dependente de rede e mascarava o robots.txt (onda 2).
+          const resolved = this.options.allowPrivateHosts || this.fetchImpl !== undefined
             ? null
             : await resolvePublicUrl(current, this.options.lookup, this.options.dnsTimeoutMs);
           const res =
