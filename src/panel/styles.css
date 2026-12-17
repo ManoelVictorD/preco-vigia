@@ -178,3 +178,10 @@ table.products-table { width: 100%; border-collapse: collapse; font-size: 14px; 
   .stats { grid-template-columns: repeat(2, 1fr); }
   .brand-text h1 { font-size: 20px; }
 }
+
+/* Estado carregando inicial (design-estados-ui): placeholder acessível no
+   HTML, removido quando a interface monta — sem layout shift (overlay). */
+.carregando-inicial{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;gap:.75rem;background:Canvas;color:CanvasText;font-family:system-ui,sans-serif;font-size:1rem}
+.carregando-inicial::before{content:"";width:1.25rem;height:1.25rem;border-radius:50%;border:3px solid currentColor;border-top-color:transparent;animation:carregando-girar .8s linear infinite}
+@keyframes carregando-girar{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.carregando-inicial::before{animation:none}}

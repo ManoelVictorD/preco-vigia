@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/panel/styles.css">
 </head>
 <body>
+    <div id="carregando-inicial" class="carregando-inicial" role="status" aria-busy="true"><span class="carregando-inicial-texto">Carregando…</span></div>
   <header class="topbar">
     <div class="brand">
       <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
@@ -96,7 +97,7 @@
         <h2>PRODUTOS MONITORADOS</h2>
         <p class="section-sub">preço atual, anterior e variação — clique num produto para ver o histórico</p>
       </div>
-      <div class="table-wrap">
+      <div class="table-wrap" tabindex="0" aria-label="Produtos vigiados (tabela rolável)">
         <table class="products-table">
           <thead>
             <tr>

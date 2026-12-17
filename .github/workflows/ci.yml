@@ -80,6 +80,15 @@ jobs:
           done
           curl -fsS http://127.0.0.1:3100/v1/health
           CHROME_PATH="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)"             node scripts/console-check.mjs http://127.0.0.1:3100/panel/
+      - name: QA visual 3 viewports + console zero + estados (1440/768/390)
+        run: CHROME_PATH="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium)" node scripts/visual-qa-check.mjs --serve src/panel --base /panel/
+      - name: Publicar screenshots divergentes (revisão visual)
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: visual-actual-preco-vigia
+          path: visual-actual
+          if-no-files-found: ignore
 
   audit:
     name: npm audit (HIGH/CRITICAL bloqueia)

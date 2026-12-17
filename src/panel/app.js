@@ -412,6 +412,7 @@
     $("api-key").value = apiKey;
     connect();
   }
+  document.getElementById("carregando-inicial")?.remove();
   setInterval(function () {
     if (apiKey) refreshAll().catch(function () { setLive(false); });
   }, 30000);
