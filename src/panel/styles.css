@@ -89,12 +89,12 @@ main { max-width: 1180px; margin: 0 auto; padding: 24px 20px 48px; }
 .add-form {
   display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;
 }
-.field { display: flex; flex-direction: column; gap: 5px; }
+.field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .field-wide { grid-column: span 2; }
 .field label { font-size: 12px; font-weight: 700; color: var(--borgonha); text-transform: uppercase; letter-spacing: .5px; }
 .field input {
   padding: 10px 12px; border: 1px solid var(--cinza-borda); border-radius: 8px;
-  font-size: 14px; background: #fff; color: var(--texto);
+  font-size: 14px; background: #fff; color: var(--texto); width: 100%; box-sizing: border-box;
 }
 .field input:focus { outline: 2px solid var(--rosa); outline-offset: 1px; border-color: var(--rosa); }
 .check-line { grid-column: span 2; display: flex; align-items: center; gap: 8px; font-size: 14px; }
@@ -170,6 +170,8 @@ table.products-table { width: 100%; border-collapse: collapse; font-size: 14px; 
   .stats { grid-template-columns: repeat(3, 1fr); }
   .add-form { grid-template-columns: 1fr; }
   .field-wide { grid-column: span 1; }
+  /* check-line span 2 numa grade de 1 coluna criava coluna implícita e cortava o formulário no mobile (auditoria 17/12) */
+  .check-line { grid-column: span 1; }
   .detail-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 560px) {

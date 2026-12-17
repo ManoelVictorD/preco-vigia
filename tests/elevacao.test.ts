@@ -9,6 +9,12 @@ describe("elevação onda 2", () => {
   it("painel sem innerHTML", () => {
     expect(readFileSync("src/panel/app.js", "utf8")).not.toContain("innerHTML");
   });
+  it("regressão 17/12: check-line não cria coluna implícita no mobile (form cortado)", () => {
+    const css = readFileSync("src/panel/styles.css", "utf8");
+    const media = css.slice(css.indexOf("@media (max-width: 900px)"));
+    expect(media).toContain(".check-line { grid-column: span 1; }");
+    expect(css).toContain(".field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }");
+  });
   it("snapshot determinístico de preço", () => {
     expect({ centavos: parseBrlPrice("R$ 1.234,56"), texto: formatBrl(123456),
       negativo: parseBrlPrice("-10,00") }).toMatchSnapshot();
