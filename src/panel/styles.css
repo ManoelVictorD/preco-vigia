@@ -1,14 +1,14 @@
-/* preco-vigia — identidade própria: borgonha #881337, rosa #F43F5E, cinza-claro #F4F4F5.
+/* preco-vigia — identidade própria: borgonha #881337, rosa #E11D48, cinza-claro #F4F4F5.
    Nada do navy/teal/âmbar da Armadaine, nada de visual genérico "cara de IA". */
 :root {
   --borgonha: #881337;
   --borgonha-escuro: #4c0519;
-  --rosa: #f43f5e;
+  --rosa: #e11d48; /* AUD-09 17/12: a cor anterior dava 3,67:1 com branco (axe serious) */
   --rosa-claro: #ffe4e6;
   --cinza: #f4f4f5;
   --cinza-borda: #e4e4e7;
   --texto: #27272a;
-  --texto-suave: #71717a;
+  --texto-suave: #5f5f68; /* AUD-09 17/12: a cor anterior dava 4,39:1 sobre #f4f4f5 */
   --verde: #15803d;
   --verde-fundo: #dcfce7;
   --amber: #b45309;

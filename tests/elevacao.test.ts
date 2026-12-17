@@ -19,6 +19,14 @@ describe("elevação onda 2", () => {
     expect({ centavos: parseBrlPrice("R$ 1.234,56"), texto: formatBrl(123456),
       negativo: parseBrlPrice("-10,00") }).toMatchSnapshot();
   });
+  it("regressão AUD-09 17/12: contraste AA do painel (axe serious color-contrast)", () => {
+    const css = readFileSync("src/panel/styles.css", "utf8");
+    // branco sobre --rosa e --texto-suave sobre --cinza precisam de >= 4,5:1
+    expect(css).toContain("--rosa: #e11d48");
+    expect(css).toContain("--texto-suave: #5f5f68");
+    expect(css).not.toContain("#f43f5e");
+    expect(css).not.toContain("#71717a");
+  });
   it("performance: 10000 parses bem abaixo de 2s", () => {
     const t0 = performance.now();
     for (let i = 0; i < 10000; i++) parseBrlPrice("R$ 1.234,56");
