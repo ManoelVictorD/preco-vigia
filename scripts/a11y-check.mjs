@@ -4,7 +4,7 @@
 // localmente. Uso: node scripts/a11y-check.mjs --dir <dir> [--base /prefixo/]
 import { execSync } from "node:child_process";
 import { createServer } from "node:http";
-import { closeSync, existsSync, fstatSync, openSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { closeSync, existsSync, fstatSync, openSync, readFileSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
