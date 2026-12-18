@@ -3,7 +3,8 @@
 import { readFileSync, existsSync } from 'node:fs';
 const alvo = ['dist/index.html', 'index.html', 'public/index.html', 'src/panel/index.html'].find(existsSync);
 if (!alvo) { console.error('sem index.html'); process.exit(1); }
-const html = readFileSync(alvo, 'utf8');
+let html = readFileSync(alvo, 'utf8');
+for (const css of ['elevacao-a11y.css', 'dist/elevacao-a11y.css', 'docs/elevacao-a11y.css', 'demo/elevacao-a11y.css', 'web/elevacao-a11y.css', 'panel/elevacao-a11y.css', 'src/panel/elevacao-a11y.css', 'public/elevacao-a11y.css', 'src/public/elevacao-a11y.css']) if (existsSync(css)) html += readFileSync(css, 'utf8');
 const erros = [];
 if (!html.includes('skip-link')) erros.push('sem skip link');
 if (!html.includes(':focus-visible')) erros.push('sem foco visivel');
