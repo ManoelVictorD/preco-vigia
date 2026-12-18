@@ -95,12 +95,40 @@ export function buildApp(options: BuildAppOptions = {}): BuiltApp {
   });
 
   const app = Fastify({
-    logger: false,
+    logger: process.env.LOG_JSON === '1' ? { redact: ['req.headers.authorization', 'req.headers["x-api-key"]'] } : false, // ESP-20 log JSON opt-in sem PII/segredo
+    genReqId: (req) => { const h = req.headers['x-request-id']; return typeof h === 'string' && /^[A-Za-z0-9-]{1,64}$/.test(h) ? h : Math.random().toString(36).slice(2, 10); },
     // A20 — limite de payload (1 MB por body) + timeout de conexão.
     bodyLimit: 1024 * 1024,
     connectionTimeout: 30_000,
     requestTimeout: 30_000,
   }).withTypeProvider<ZodTypeProvider>();
+
+  // Observabilidade (ESP-05/20): request-id em toda resposta + métricas RED básicas.
+  const metricas = { requisicoes: 0, erros5xx: 0 };
+  app.addHook('onRequest', async (request, reply) => {
+    metricas.requisicoes += 1;
+    void reply.header('x-request-id', request.id);
+  });
+  app.addHook('onResponse', async (_request, reply) => {
+    if (reply.statusCode >= 500) metricas.erros5xx += 1;
+  });
+
+  // Compressão gzip (ESP-05/15) sem dependência nova: só corpo textual
+  // >1 KB, quando o cliente aceita e ainda não há content-encoding.
+  app.addHook('onSend', async (request, reply, payload) => {
+    const aceita = String(request.headers['accept-encoding'] ?? '').includes('gzip');
+    const tipo = String(reply.getHeader('content-type') ?? '');
+    if (aceita && typeof payload === 'string' && payload.length > 1024 &&
+        /(json|text|javascript|css)/.test(tipo) && !reply.getHeader('content-encoding')) {
+      const { gzipSync } = await import('node:zlib');
+      void reply.header('content-encoding', 'gzip');
+      void reply.header('vary', 'Accept-Encoding');
+      reply.removeHeader('content-length');
+      return gzipSync(payload);
+    }
+    return payload;
+  });
+
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
 
@@ -251,6 +279,8 @@ export function buildApp(options: BuildAppOptions = {}): BuiltApp {
       },
     });
   });
+
+  app.get('/v1/metrics', async () => ({ ...metricas, uptime_s: Math.round(process.uptime()) }));
 
   void app.register(apiRoutes, { config, db, checker });
 

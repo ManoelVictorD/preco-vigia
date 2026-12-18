@@ -50,7 +50,7 @@ nomeado com dono e prazo. Camada com GAP não é conformidade declarada.
 
 Correção A65 (auditoria quíntupla 15/12/2026): rebaixadas de evidência/N/A para GAP nomeado (dono Pôti, prazo 2026-12-21) por falta de artefato localizável: Performance, Compatibilidade, Observabilidade, Smoke/sanidade. GAP não é conformidade.
 
-| _secao | evidência | 
+| _secao | evidência |
 ## Elevação onda 2 — 16/12/2026
 
 Coverage v8 threshold bloqueante (medido 75,1/66,6/78,6/79,6; travado 73/64/76/77, `npm run test:coverage`). innerHTML do painel (5 ocorrências `= ""`) → `replaceChildren()` + gate. Frescor N/A justificado: sem dataset versionado, preços coletados ao vivo. Correção real nesta passada: RobotsChecker resolvia DNS antes de usar o fetchImpl injetado — fora do CI o DNS falhava, o robots.txt era ignorado em silêncio (fail-open) e 2 testes quebravam; agora a costura de teste não resolve DNS e produção mantém resolvePublicUrl+pinnedFetch. Monolito: maior arquivo 539 linhas — sem lacuna. GAPs restantes: visual pixel a pixel, Pentest, i18n. Não declarado impecável.

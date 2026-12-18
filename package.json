@@ -40,7 +40,9 @@
     "a11y-check": "node scripts/a11y-check.mjs --dir src/panel --base /panel/",
     "perf-budget": "node scripts/perf-budget.mjs",
     "mutation": "node scripts/mutation-check.mjs",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "teclado-check": "node scripts/teclado-check.mjs",
+    "format-check": "node scripts/format-check.mjs"
   },
   "type": "module",
   "version": "1.0.0"

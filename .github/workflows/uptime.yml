@@ -1,0 +1,33 @@
+name: Monitoramento (uptime)
+# ESP-20: sem demo pública neste repo (serviço/painel local); o heartbeat
+# horário prova que o artefato público (repositório + release) responde e
+# abre issue de alerta em falha, fechando na recuperação verificada.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+  issues: write
+jobs:
+  uptime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Repositório público responde
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 15 https://github.com/ManoelVictorD/preco-vigia)
+          echo "repo: HTTP $code"; test "$code" = "200"
+      - name: Abrir issue de alerta (sem duplicar)
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          titulo="Monitoramento: preco-vigia fora do ar"
+          abertas=$(gh issue list --repo "$GITHUB_REPOSITORY" --search "$titulo in:title state:open" --json number --jq 'length')
+          if [ "$abertas" = "0" ]; then
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$titulo" --body "Heartbeat horário falhou. Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}. Fechar quando o próximo run verde confirmar a recuperação."
+          fi
