@@ -6,6 +6,11 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
+    // Script de carga k6: __ENV e global do runtime k6, nao do Node.
+    files: ["tests/**/*.k6.js"],
+    languageOptions: { globals: { __ENV: "readonly" } },
+  },
+  {
     files: ["src/**/*.ts", "tests/**/*.ts"],
     rules: {
       "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_" }],
