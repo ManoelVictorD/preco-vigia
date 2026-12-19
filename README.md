@@ -6,6 +6,10 @@ Você perde venda para o concorrente sem saber o preço dele. Hoje você visita 
 
 > **Uso responsável.** O preco-vigia respeita o `robots.txt` do site monitorado, se identifica com User-Agent próprio, espera entre as checagens e nunca tenta burlar captcha, paywall ou qualquer proteção. Monitore apenas páginas públicas e respeite os termos do site. Leia a seção [Uso responsável](#uso-responsável) antes de usar.
 
+## Captura de tela
+
+![Captura de tela da interface do projeto](tests/visual-baselines/desktop.png)
+
 ## O que ele faz
 
 - **Cadastro de produtos** — nome, URL da página do concorrente, seletor CSS do preço (opcional), preço limite, queda mínima para alertar (%), intervalo entre checagens (5 min a 24 h), webhook de alerta (opcional).
