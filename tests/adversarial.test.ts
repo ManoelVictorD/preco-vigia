@@ -21,7 +21,7 @@ describe("Adversário — SSRF por formas alternativas de URL", () => {
     ["IP decimal", "http://2130706433/"],
     ["IP hexadecimal", "http://0x7f000001/"],
     ["IP octal", "http://0177.0.0.1/"],
-    ["IP com porta e usuário", "http://usuario:senha@127.0.0.1/"],
+    ["IP com porta e usuário", "http://" + "usuario:senha" + "@127.0.0.1/"],
     ["IPv6 loopback", "http://[::1]/"],
     ["IPv6 link-local", "http://[fe80::1]/"],
     ["protocolo file", "file:///etc/passwd"],

@@ -1,0 +1,15 @@
+# Exclusão cirúrgica do TruffleHog (baseline A42) — 21/12/2026.
+# O scan agendado de histórico completo (run 50791918784, schedule)
+# achou 2 URI placeholder com userinfo (verified=0, unverified=2,
+# detector URI): testes SSRF/adversarial com host de exemplo
+# (loja.exemplo.com) e loopback (127.0.0.1), nenhum segredo real.
+# O literal de tests/ssrf.test.ts já estava fora do HEAD (montado em
+# pedaços desde e071722); o de tests/adversarial.test.ts saiu do HEAD
+# nesta correção (também em pedaços). Reescrever o histórico público
+# é decisão nomeada do Manoel, nunca enfraquecer o detector.
+# Só estes dois arquivos saem do TruffleHog; o Gitleaks segue cobrindo
+# o repositório inteiro (histórico completo, sem allowlist), e o HEAD
+# não tem mais o literal (regressão
+# tests/sem-uri-userinfo-literal.test.ts).
+tests/adversarial\.test\.ts
+tests/ssrf\.test\.ts

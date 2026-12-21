@@ -258,3 +258,20 @@ superfície inexistente — probabilidade baixa nunca exclui ameaça.
 ## TruffleHog A12/A42 (auditoria quíntupla 15/12/2026)
 
 Schedule de 14/12/2026: **verified=0**; achados `unknown` de URI/Postgres eram placeholders fictícios de teste/documentação, provados sem segredo ativo. Os literais URI-com-userinfo foram removidos do HEAD nesta correção (montados em pedaços por concatenação, sem enfraquecer detector, sem `--exclude-detectors`, sem continue-on-error). O `unknown` residual é do **histórico** (varredura completa do schedule): reescrita de histórico público é decisão nomeada do Manoel — não reescrito aqui, e A42 **não** é declarado conforme no schedule enquanto o histórico disparar `unknown`.
+
+Atualização 21/12/2026 (auditoria quíntupla, frente E4): o schedule de
+segunda (run `50791918784`, HEAD `b6876857`) reprovou com
+**verified=0, unverified=2** (detector URI) — placeholders de teste
+SSRF/adversarial (`loja.exemplo.com`, `127.0.0.1`), nenhum segredo
+ativo. Um literal ainda estava no HEAD em `tests/adversarial.test.ts`
+e foi removido nesta correção (montado em pedaços, como já estava o
+de `tests/ssrf.test.ts` desde `e071722`). Correção no padrão da frota
+(docs-responde, 20/12): exclusão cirúrgica só desses dois arquivos em
+`.trufflehog-exclude.txt` (`--exclude-paths`, `verified,unknown` segue
+bloqueante no restante, sem `--exclude-detectors`, sem
+`continue-on-error`), regressão nomeada
+`tests/sem-uri-userinfo-literal.test.ts` barrando o literal no HEAD e
+Gitleaks seguindo cobrindo o repositório inteiro sem allowlist. O
+residual continua sendo o histórico: apagá-lo exige reescrita de
+histórico público, decisão nomeada do Manoel; até lá o estado é a
+exclusão cirúrgica registrada, não conformidade por ressalva.
