@@ -32,6 +32,7 @@
     "postbuild": "rm -rf dist/panel && cp -r src/panel dist/panel",
     "dev": "tsx watch src/server.ts",
     "lint": "eslint src tests",
+    "design-lint": "node scripts/design-lint.mjs",
     "start": "node dist/server.js",
     "test": "vitest run",
     "test:watch": "vitest",
