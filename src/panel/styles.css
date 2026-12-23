@@ -185,3 +185,36 @@ table.products-table { width: 100%; border-collapse: collapse; font-size: 14px; 
 .carregando-inicial::before{content:"";width:1.25rem;height:1.25rem;border-radius:50%;border:3px solid currentColor;border-top-color:transparent;animation:carregando-girar .8s linear infinite}
 @keyframes carregando-girar{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.carregando-inicial::before{animation:none}}
+
+/* ESP-16 (23/12/2026): cores forcadas do sistema operacional.
+   Estado nunca so por cor: borda, peso e estilo de linha
+   distinguem ativo, erro, aviso e sucesso sem fundo próprio. */
+@media (forced-colors: active) {
+  body { background: Canvas; color: CanvasText; }
+  a { color: LinkText; }
+  .key-box button, .btn-primary, .add-form .btn-primary, .table-wrap, .btn-small, .btn-small.danger {
+    background: ButtonFace; color: ButtonText;
+    border: 1px solid ButtonText; box-shadow: none; }
+  .key-box input, .field, .field-wide, .field label, .field input, .products-table tbody tr.selected {
+    background: Field; color: FieldText;
+    border: 1px solid ButtonText; box-shadow: none; }
+  [aria-current], [aria-selected="true"], [aria-pressed="true"] {
+    background: Highlight; color: HighlightText;
+    outline: 2px solid Highlight; font-weight: bold; }
+  :focus-visible { outline: 3px solid Highlight; outline-offset: 2px; }
+  button:disabled, input:disabled, select:disabled,
+  textarea:disabled, [aria-disabled="true"] { color: GrayText;
+    border-color: GrayText; }
+  .stat-card, .stat-card.stat-alert, .stat-card.stat-alert .stat-value, .panel-section, .table-wrap, table.products-table, .products-table th {
+    background: Canvas; color: CanvasText;
+    border: 1px solid CanvasText; box-shadow: none; }
+  .badge, .badge-ok, .badge-warn, .badge-err, .badge-paused, .badge-below {
+    background: Canvas; color: CanvasText;
+    border: 1px solid CanvasText; font-weight: bold; }
+  .form-error {
+    border: 2px solid Highlight; font-weight: bold; }
+  .badge-warn {
+    border: 2px dashed CanvasText; font-weight: bold; }
+  svg, canvas, img { forced-color-adjust: auto; }
+  ::selection { background: Highlight; color: HighlightText; }
+}

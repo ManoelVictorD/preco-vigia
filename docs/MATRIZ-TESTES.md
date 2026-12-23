@@ -48,6 +48,8 @@ nomeado com dono e prazo. Camada com GAP não é conformidade declarada.
 | Firmware/HIL | N/A | sem firmware/hardware |
 
 
+GAPs abertos nesta data: nenhum (resolução ESP-14 2026-12-21; ver seção abaixo).
+
 Correção A65 (auditoria quíntupla 15/12/2026): rebaixadas de evidência/N/A para GAP nomeado (dono Pôti, prazo 2026-12-21) por falta de artefato localizável: Performance, Compatibilidade, Observabilidade, Smoke/sanidade. GAP não é conformidade.
 
 | _secao | evidência |
@@ -69,3 +71,12 @@ Linhas GAP fechadas nesta passada: 8 (4 com teste novo executando no CI, 3 com e
 ## Conferência ESP-14 visual, 2026-12-22
 
 Conferência no remoto nesta data: o job `console-panel` existe em `.github/workflows/ci.yml`, executa `node scripts/visual-qa-check.mjs --serve src/panel --base /panel/` e compara screenshot com baseline PNG versionada (`tests/visual-baselines/desktop.png`, `tests/visual-baselines/tablet.png` e `tests/visual-baselines/mobile.png`), com teto de diff de 6% e reprovação acima do teto. O check "Console do painel silencioso (A39)" concluiu success no HEAD conferido antes desta correção da matriz. Menções antigas a lacuna visual em seções datadas anteriores são registro histórico superado por esta conferência; a linha Visual/regressão acima é o estado vigente.
+
+## Reconciliação ESP-14, 2026-12-23 (frente B)
+
+A declaração de nenhum GAP aberto, que faltava antes do histórico
+datado, foi inserida acima da linha da Correção A65. As linhas
+fechadas em 21/12/2026 seguem provadas por tests/esp14-qa.test.ts e
+pelos jobs citados na tabela; nesta passada entraram ainda o bloco
+de cores forçadas no painel, o RUNBOOK de operação e o gate
+executável tests/esp16-esp20.test.ts, rodando no CI.
