@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Painel do preco-vigia — monitore preços de concorrentes, acompanhe o histórico e receba alertas quando o preço cair.">
-  <title>preco-vigia — Painel do Vigia</title>
+  <meta name="description" content="Painel do preco-vigia: monitore preços de concorrentes, acompanhe o histórico e receba alertas quando o preço cair.">
+  <title>preco-vigia: Painel do Vigia</title>
   <!-- Favicon inline (data URI, permitido pelo img-src da CSP): sem ele o
        navegador pede /favicon.ico, leva 404 e suja o console (A39). -->
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='24' r='21' fill='none' stroke='%23F43F5E' stroke-width='3'/%3E%3Ccircle cx='24' cy='24' r='6' fill='%23F43F5E'/%3E%3C/svg%3E">
@@ -12,7 +12,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'">
 <link rel="stylesheet" href="elevacao-a11y.css">
 <meta property="og:title" content="preco-vigia">
-<meta property="og:description" content="Vigia de preços de concorrente com alerta no WhatsApp — auto-hospedado. Cadastre URLs de produtos, acompanhe o histórico de preços e receba alerta quando o preço cair abaixo do lim">
+<meta property="og:description" content="Vigia de preços de concorrente com alerta no WhatsApp: auto-hospedado. Cadastre URLs de produtos, acompanhe o histórico de preços e receba alerta quando o preço cair abaixo do lim">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary">
 </head>
@@ -51,30 +51,30 @@
 
   <main id="conteudo" tabindex="-1">
     <section class="stats" aria-label="Resumo">
-      <div class="stat-card"><span class="stat-value" id="stat-total">—</span><span class="stat-label">produtos vigiados</span></div>
-      <div class="stat-card"><span class="stat-value" id="stat-enabled">—</span><span class="stat-label">checagens ativas</span></div>
-      <div class="stat-card stat-alert"><span class="stat-value" id="stat-below">—</span><span class="stat-label">abaixo do limite</span></div>
-      <div class="stat-card"><span class="stat-value" id="stat-alerts">—</span><span class="stat-label">alertas enviados</span></div>
-      <div class="stat-card"><span class="stat-value" id="stat-checks">—</span><span class="stat-label">checagens (24h)</span></div>
-      <div class="stat-card"><span class="stat-value" id="stat-failed">—</span><span class="stat-label">falhas (24h)</span></div>
+      <div class="stat-card"><span class="stat-value" id="stat-total">-</span><span class="stat-label">produtos vigiados</span></div>
+      <div class="stat-card"><span class="stat-value" id="stat-enabled">-</span><span class="stat-label">checagens ativas</span></div>
+      <div class="stat-card stat-alert"><span class="stat-value" id="stat-below">-</span><span class="stat-label">abaixo do limite</span></div>
+      <div class="stat-card"><span class="stat-value" id="stat-alerts">-</span><span class="stat-label">alertas enviados</span></div>
+      <div class="stat-card"><span class="stat-value" id="stat-checks">-</span><span class="stat-label">checagens (24h)</span></div>
+      <div class="stat-card"><span class="stat-value" id="stat-failed">-</span><span class="stat-label">falhas (24h)</span></div>
     </section>
 
     <section class="panel-section" aria-label="Cadastrar produto">
       <div class="section-head">
         <h2>VIGIAR UM PRODUTO</h2>
-        <p class="section-sub">cadastre a URL da página do concorrente — o vigia checa sozinho, respeitando o robots.txt do site</p>
+        <p class="section-sub">cadastre a URL da página do concorrente, o vigia checa sozinho, respeitando o robots.txt do site</p>
       </div>
       <form id="add-form" class="add-form">
         <div class="field field-wide">
           <label for="f-name">Nome do produto</label>
-          <input id="f-name" type="text" maxlength="120" required placeholder="Ex.: Fone sem fio X200 — Loja Concorrente">
+          <input id="f-name" type="text" maxlength="120" required placeholder="Ex.: Fone sem fio X200, Loja Concorrente">
         </div>
         <div class="field field-wide">
           <label for="f-url">URL da página do produto</label>
           <input id="f-url" type="url" maxlength="2048" required placeholder="https://loja-concorrente.com.br/produto/fone-x200">
         </div>
         <div class="field">
-          <label for="f-target">Preço limite (R$) — alerta quando atingir</label>
+          <label for="f-target">Preço limite (R$), alerta quando atingir</label>
           <input id="f-target" type="text" inputmode="decimal" placeholder="199,90">
         </div>
         <div class="field">
@@ -102,7 +102,7 @@
     <section class="panel-section" aria-label="Produtos monitorados">
       <div class="section-head">
         <h2>PRODUTOS MONITORADOS</h2>
-        <p class="section-sub">preço atual, anterior e variação — clique num produto para ver o histórico</p>
+        <p class="section-sub">preço atual, anterior e variação, clique num produto para ver o histórico</p>
       </div>
       <div class="table-wrap" tabindex="0" aria-label="Produtos vigiados (tabela rolável)">
         <table class="products-table">
@@ -159,7 +159,7 @@
     <section class="panel-section" aria-label="Log de checagens">
       <div class="section-head">
         <h2>LOG DE CHECAGENS</h2>
-        <p class="section-sub">o que o vigia buscou, quando buscou e o que encontrou — inclusive bloqueios</p>
+        <p class="section-sub">o que o vigia buscou, quando buscou e o que encontrou, inclusive bloqueios</p>
       </div>
       <ul class="mini-list" id="checks-list">
         <li class="empty">Nenhuma checagem registrada.</li>
@@ -167,8 +167,8 @@
     </section>
 
     <footer class="footnote">
-      <p><strong>Uso responsável.</strong> O preco-vigia respeita o robots.txt do site monitorado, usa User-Agent identificável, espera entre as checagens e nunca tenta burlar captcha ou paywall. Monitore apenas páginas públicas e respeite os termos do site — veja o README. O alerta padrão é via webhook ou link wa.me; o projeto não usa API não oficial de WhatsApp por padrão (risco de banimento do número).</p>
-      <p class="demo-note">Produtos marcados como (DEMO) têm dados sintéticos de demonstração e estão pausados — não são checados de verdade.</p>
+      <p><strong>Uso responsável.</strong> O preco-vigia respeita o robots.txt do site monitorado, usa User-Agent identificável, espera entre as checagens e nunca tenta burlar captcha ou paywall. Monitore apenas páginas públicas e respeite os termos do site, veja o README. O alerta padrão é via webhook ou link wa.me; o projeto não usa API não oficial de WhatsApp por padrão (risco de banimento do número).</p>
+      <p class="demo-note">Produtos marcados como (DEMO) têm dados sintéticos de demonstração e estão pausados, não são checados de verdade.</p>
     </footer>
   </main>
 

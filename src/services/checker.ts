@@ -158,7 +158,7 @@ export class Checker {
       }
     } catch (error) {
       // Erro no robots.txt nunca derruba a checagem (A10): segue sem ele.
-      log("warn", "falha ao verificar robots.txt — seguindo sem a checagem", {
+      log("warn", "falha ao verificar robots.txt, seguindo sem a checagem", {
         productId: product.id,
         error: errorMessage(error),
       });
@@ -268,7 +268,7 @@ export class Checker {
         kind: "below_target",
         message:
           `Preço Vigia: ${product.name} está ${formatBrl(newCents)}` +
-          ` (limite ${formatBrl(target)}) — ${product.url}`,
+          ` (limite ${formatBrl(target)}), ${product.url}`,
       });
     }
     if (prevCents !== null && newCents < prevCents) {
@@ -278,7 +278,7 @@ export class Checker {
           kind: "price_drop",
           message:
             `Preço Vigia: ${product.name} caiu ${dropPercent.toFixed(1).replace(".", ",")}%` +
-            ` — de ${formatBrl(prevCents)} para ${formatBrl(newCents)} — ${product.url}`,
+            `, de ${formatBrl(prevCents)} para ${formatBrl(newCents)}, ${product.url}`,
         });
       }
     }
@@ -291,7 +291,7 @@ export class Checker {
         kind: "price_change",
         message:
           `Preço Vigia: ${product.name} mudou de preço` +
-          ` — de ${formatBrl(prevCents)} para ${formatBrl(newCents)} — ${product.url}`,
+          `, de ${formatBrl(prevCents)} para ${formatBrl(newCents)}, ${product.url}`,
       });
     }
 

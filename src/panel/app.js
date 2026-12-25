@@ -21,9 +21,9 @@
   }
 
   function fmtDate(iso) {
-    if (!iso) return "—";
+    if (!iso) return "-";
     var d = new Date(iso);
-    if (isNaN(d.getTime())) return "—";
+    if (isNaN(d.getTime())) return "-";
     return d.toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
   }
 
@@ -90,7 +90,7 @@
     body.replaceChildren();
     if (productsCache.length === 0) {
       var tr = el("tr");
-      tr.appendChild(el("td", "Nenhum produto vigiado ainda — cadastre o primeiro acima.", "empty")).colSpan = 8;
+      tr.appendChild(el("td", "Nenhum produto vigiado ainda, cadastre o primeiro acima.", "empty")).colSpan = 8;
       body.appendChild(tr);
       return;
     }
@@ -109,17 +109,17 @@
       nameTd.appendChild(url);
       tr.appendChild(nameTd);
 
-      tr.appendChild(el("td", p.last_price || "—", "price-now"));
+      tr.appendChild(el("td", p.last_price || "-", "price-now"));
 
       // Preço anterior + variação: buscados do histórico mais recente.
-      var prevTd = el("td", "—");
-      var varTd = el("td", "—");
+      var prevTd = el("td", "-");
+      var varTd = el("td", "-");
       prevTd.dataset.productId = p.id;
       varTd.dataset.productId = p.id;
       tr.appendChild(prevTd);
       tr.appendChild(varTd);
 
-      tr.appendChild(el("td", p.target_price || "—"));
+      tr.appendChild(el("td", p.target_price || "-"));
       var statusTd = el("td");
       statusTd.appendChild(statusBadge(p));
       tr.appendChild(statusTd);
@@ -251,7 +251,7 @@
     var p = productsCache.find(function (x) { return x.id === id; });
     if (!p) return;
     $("detail-section").hidden = false;
-    $("detail-title").textContent = "HISTÓRICO — " + p.name.toUpperCase();
+    $("detail-title").textContent = "HISTÓRICO: " + p.name.toUpperCase();
     $("detail-sub").textContent = p.url;
     document.querySelectorAll("#products-body tr").forEach(function (tr) {
       tr.classList.toggle("selected", tr.querySelector("td") && tr.textContent.indexOf(p.name) === 0);
@@ -282,9 +282,9 @@
         var li = el("li");
         var strong = el("strong", (pt.price || "sem preço") + " ");
         li.appendChild(strong);
-        li.appendChild(document.createTextNode("— " + pt.status + (pt.source ? " (" + pt.source + ")" : "") + " — "));
+        li.appendChild(document.createTextNode("- " + pt.status + (pt.source ? " (" + pt.source + ")" : "") + ", "));
         li.appendChild(el("span", fmtDate(pt.checked_at), "muted"));
-        if (pt.detail) li.appendChild(document.createTextNode(" — " + pt.detail));
+        if (pt.detail) li.appendChild(document.createTextNode(", " + pt.detail));
         checks.appendChild(li);
       });
     } catch (e) {
@@ -335,9 +335,9 @@
       var li = el("li");
       var product = productsCache.find(function (p) { return p.id === c.product_id; });
       li.appendChild(el("strong", (product ? product.name : c.product_id) + " "));
-      li.appendChild(document.createTextNode("— " + (c.price || "sem preço") + " — " + c.status + " — "));
+      li.appendChild(document.createTextNode("- " + (c.price || "sem preço") + ", " + c.status + ", "));
       li.appendChild(el("span", fmtDate(c.checked_at), "muted"));
-      if (c.detail) li.appendChild(document.createTextNode(" — " + c.detail));
+      if (c.detail) li.appendChild(document.createTextNode(", " + c.detail));
       list.appendChild(li);
     });
   }
@@ -377,7 +377,7 @@
     errBox.hidden = true;
     var target = parseBrlInput($("f-target").value);
     if ($("f-target").value.trim() !== "" && target === null) {
-      errBox.textContent = "Preço limite inválido — use o formato 199,90.";
+      errBox.textContent = "Preço limite inválido, use o formato 199,90.";
       errBox.hidden = false;
       return;
     }
