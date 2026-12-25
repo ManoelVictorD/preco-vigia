@@ -46,6 +46,8 @@ workflows:
         - 'anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56'
         - 'actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8'
     '.github/workflows/uptime.yml':
+    '.github/workflows/links-integros.yml':
+        - 'actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09'
 dependencies:
     'actions/checkout@11d5960a326750d5838078e36cf38b85af677262':
         ref: 'v4.4.0'
