@@ -36,3 +36,19 @@ duplicar alerta.
 Sonda do operador sobre `/v1/health`, log de checagens e registro de
 alertas enviados. Período sem sonda é SLO não comprovado, não cumprido.
 Revisão a cada release maior.
+
+## Alerta de queima em múltiplas janelas, 2026-12-30
+
+Sobre o alvo já declarado (disponibilidade de 99,5% com orçamento de 0,5%, pontualidade e alerta de 99,0% com orçamento de 1,0% cada), a queima é calculada por
+`scripts/taxa-de-queima.mjs` e só alerta com limiar cruzado na janela
+longa e na curta ao mesmo tempo, janela curta perto de um doze avos da
+longa: queima de 14,4 ou mais em 1 h com 5 min consome 2% do orçamento
+em uma hora e chama na hora; 6 ou mais em 6 h com 30 min consome 5% em
+seis horas e também chama; 1 ou mais em 3 dias com 6 h consome 10% em
+três dias e vira tarefa priorizada, não chamado. Precisão: o par de
+janelas corta alerta por rajada curta que já passou. Cobertura: queima
+lenta sustentada entra pela janela de 3 dias. Detecção: a janela curta
+de 5 min limita o atraso do chamado rápido a poucos minutos após a
+sonda de um minuto. Rearme: o alerta só fecha quando a janela curta
+volta abaixo do limiar, nunca por silêncio da sonda, e período sem sonda
+continua declarado não comprovado.
