@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { request } from "node:http";
 import { afterEach, describe, expect, it } from "vitest";
 import { extractPriceFromHtml } from "../src/price.js";
 import type { BuiltApp } from "../src/server.js";
@@ -98,12 +99,25 @@ describe("ESP-11 adulteração de método nas rotas de produto", () => {
     built = buildTestApp();
     const cabecalhos = { ...AUTH, "content-type": "application/json" };
     const corpo = { name: "Produto", url: "https://loja.exemplo.com/produto" };
-    for (const metodo of ["PUT", "PATCH", "DELETE", "BREW"]) {
+    for (const metodo of ["PUT", "PATCH", "DELETE"]) {
       const r = await built.app.inject({
         method: metodo, url: "/v1/products", headers: cabecalhos, payload: corpo,
       });
       expect([404, 405], metodo).toContain(r.statusCode);
     }
+    // Método inventado não passa pelo inject: vai por socket real.
+    const endereco = await built.app.listen({ port: 0, host: "127.0.0.1" });
+    const porta = Number(new URL(endereco).port);
+    const inventado = await new Promise<number>((resolve, reject) => {
+      const req = request(
+        { host: "127.0.0.1", port: porta, path: "/v1/products", method: "BREW",
+          headers: cabecalhos },
+        (res) => { res.resume(); res.on("end", () => resolve(res.statusCode ?? 0)); },
+      );
+      req.on("error", reject);
+      req.end();
+    });
+    expect([400, 404, 405]).toContain(inventado);
     const sobrescrita = await built.app.inject({
       method: "GET", url: "/v1/products?_method=POST",
       headers: { ...cabecalhos, "x-http-method-override": "POST" },
