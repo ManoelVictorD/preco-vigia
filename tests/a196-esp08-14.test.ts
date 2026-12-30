@@ -75,7 +75,8 @@ describe("ESP-14 pares da extração de preço", () => {
       seletor: [undefined, ".preco"],
       moeda: ["BRL", "USD"],
     };
-    const { casos, cobertura } = casosDePares(modelo);
+    // Par inviável: texto em US$ não é preço em real e o extrator recusa.
+    const { casos, cobertura } = casosDePares(modelo, new Set(["formato=texto|moeda=USD"]));
     expect(cobertura).toBe(1);
     for (const c of casos) {
       const simbolo = c.moeda === "BRL" ? "R$" : "US$";
