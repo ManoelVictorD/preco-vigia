@@ -46,5 +46,8 @@
     "format-check": "node scripts/format-check.mjs"
   },
   "type": "module",
-  "version": "1.0.0"
+  "version": "1.0.0",
+  "overrides": {
+    "minimatch@^11.0.0": "^11.0.31"
+  }
 }
