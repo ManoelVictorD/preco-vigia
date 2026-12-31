@@ -386,7 +386,7 @@ export class Checker {
                     });
             if (res.status >= 300 && res.status < 400) {
               const location = res.headers.get("location");
-              await res.body?.cancel().catch(() => undefined);
+              await res.body?.cancel().catch(() => undefined); // ESP-17: resposta do webhook ja teve o status lido; cancelar so solta a conexao // ESP-17: corpo do redirect do webhook nao e lido; o destino ja saiu do cabecalho
               if (!location || hop === 3) break;
               currentUrl = new URL(location, currentUrl).toString();
               continue;

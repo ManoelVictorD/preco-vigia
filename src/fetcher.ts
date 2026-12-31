@@ -99,7 +99,7 @@ export async function safeFetch(
 
     if (res.status >= 300 && res.status < 400) {
       clearTimeout(timeout);
-      await res.body?.cancel().catch(() => undefined);
+      await res.body?.cancel().catch(() => undefined); // ESP-17: corpo de redirect nao e lido; cancelar so libera o socket, o destino ja foi extraido
       const location = res.headers.get("location");
       if (location === null || location === "") {
         throw new Error(`redirect sem destino (HTTP ${res.status})`);
@@ -141,7 +141,7 @@ async function readBodyWithCap(res: Response, maxBytes: number): Promise<string>
     if (value !== undefined) {
       total += value.byteLength;
       if (total > maxBytes) {
-        await reader.cancel().catch(() => undefined);
+        await reader.cancel().catch(() => undefined); // ESP-17: o teto de bytes ja reprova a resposta; cancelar o leitor e limpeza, nao muda o veredito
         throw new Error(`resposta excede o limite de ${maxBytes} bytes`);
       }
       chunks.push(value);

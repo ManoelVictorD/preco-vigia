@@ -257,7 +257,7 @@ async function lookupWithTimeout(
   promise: Promise<{ address: string; family: number }[]>,
   timeoutMs: number,
 ): Promise<{ address: string; family: number }[]> {
-  promise.catch(() => undefined);
+  promise.catch(() => undefined); // ESP-17: rejeicao tardia apos o timeout nao vira unhandledRejection; quem decide e a corrida com o relogio
   let timer: NodeJS.Timeout | undefined;
   try {
     return await Promise.race([

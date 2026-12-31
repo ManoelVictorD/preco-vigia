@@ -193,7 +193,7 @@ export class RobotsChecker {
                 : await fetch(current, { signal: controller.signal, redirect: "manual" });
           if (res.status >= 300 && res.status < 400) {
             const location = res.headers?.get("location");
-            await res.body?.cancel().catch(() => undefined);
+            await res.body?.cancel().catch(() => undefined); // ESP-17: redirect de robots nao tem corpo util; o proximo salto ja foi decidido pelo cabecalho
             if (!location || hop === 3) return null;
             current = new URL(location, current).toString();
             continue;
@@ -209,7 +209,7 @@ export class RobotsChecker {
               if (value) {
                 total += value.byteLength;
                 if (total > 100_000) {
-                  await reader.cancel().catch(() => undefined);
+                  await reader.cancel().catch(() => undefined); // ESP-17: robots acima do teto e truncado de proposito; cancelar encerra a leitura sem esconder o corte
                   break;
                 }
                 chunks.push(value);

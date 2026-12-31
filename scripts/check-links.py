@@ -137,6 +137,7 @@ def ids_renderizados(raiz: Path, cache: dict) -> set:
                         encoding="utf-8", errors="ignore"
                     )
                 except OSError:
+                    # ESP-17: arquivo que nao pode ser lido nao entra no indice; link para ele e acusado depois.
                     continue
                 achados |= {a.lower() for a in RE_ID.findall(texto)}
                 achados |= {

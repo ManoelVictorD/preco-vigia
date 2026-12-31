@@ -118,3 +118,28 @@ pares em vez de apenas afirmar que ela existe. Fonte das práticas:
 baseline A196, com Apple Developer Documentation, NCSC, Google SRE
 Workbook capítulo 5, OWASP WSTG-CONF-06, NIST SP 800-218 prática RV.3,
 LGPD artigo 47 e NIST SP 800-142.
+
+## ESP-15 a ESP-21 (2026-12-31)
+
+O vigia promete avisar quando o preço cai. Se ele engole a falha de
+uma checagem sem registrar o motivo, o silêncio parece preço estável e
+a compra sai cara. A revisão de hoje passou pelas sete práticas com
+esse silêncio em mente.
+
+- ESP-15, N/A: o painel não exibe imagem de conteúdo; PNG só nas
+  baselines visuais, buscados em `src/panel/` e `tests/`.
+- ESP-16, PASSA: painel de vista única com título próprio em
+  `src/panel/index.html`, sem nome de produto monitorado na aba.
+- ESP-17, PASSA: os cancelamentos de corpo e leitor em `fetcher.ts`,
+  `robots.ts` e `checker.ts` ganharam justificativa no lugar, a
+  rejeição tardia do lookup em `ssrf.ts` também, e o QA visual avisa
+  pelo nome quando as fontes não estabilizam.
+- ESP-18, PASSA: `.env.example` criado cobrindo toda a configuração
+  lida em `src/config.ts`, mais log, console-check e ferramentas, sem
+  valor real; `.gitignore` já fechava `.env` e variantes.
+- ESP-19, PASSA: dependency review só em pull request, SHA completo e
+  `fail-on-severity: high` no `ci.yml`.
+- ESP-20, PASSA: `docs/SLO.md` chama pessoa com agendador parado ou
+  alerta errado e ação possível, nunca por loja fora do ar.
+- ESP-21, N/A: a decisão de alertar é regra sobre preço lido e
+  limiar do usuário; não há modelo, treino ou inferência em `src/`.

@@ -52,3 +52,14 @@ de 5 min limita o atraso do chamado rápido a poucos minutos após a
 sonda de um minuto. Rearme: o alerta só fecha quando a janela curta
 volta abaixo do limiar, nunca por silêncio da sonda, e período sem sonda
 continua declarado não comprovado.
+
+## Quando chamar uma pessoa (ESP-20, 2026-12-31)
+
+O vigia existe para avisar de preço, não para gerar aviso sobre si
+mesmo. Chamar uma pessoa pede o agendador parado por mais de um ciclo
+com produtos monitorados vencendo a checagem, ou alerta entregue com
+preço que a página não mostrava, e uma ação possível na hora, como
+reiniciar o serviço ou pausar o produto defeituoso. Loja fora do ar,
+robots negando a visita e webhook do usuário recusando entrega são
+fatos do mundo que o painel registra; acordar alguém por eles ensina a
+ignorar o alerta que importa, o da queda de preço.
